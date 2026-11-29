@@ -35,6 +35,7 @@ const sameIdentity=expected=>{const actual=host.identity();return !!expected&&ac
 const restoreActive=(reconcile=true)=>{const v=current();if(!v)return;const messages=host.messages();if(reconcile)reconcileDisplay(v.b,v.i.chat,messages,1);restoreBranchForMessages(v.b,messages,v.i.chat);};
 const state=()=>{const v=current(),timeline=v&&trustedTimeline(v.b,host.messages(),v.i.chat);return {identity:host.identity(),character:host.identity()?store.character(host.identity().id):null,branch:v?.b,bid:v?.bid,outfitReady:!!timeline,outfitDetached:!!timeline?.detached,settings:settings(),injectionError,pending:pending||!!manualRead,generating,backgroundTask,storageStatus:storage.status,storageCharacterFile:storage.characterPath(host.identity()?.id),legacyAvailable:storage.legacyAvailable};};
 async function read(chat=host.context().chat,force=false){
+ if(!settings().enabled)return null;
  const expected=host.identity(),intent=readId,trace=logs.start('scene',{...logScope(),trigger:force?'manual':'auto',turns:settings().chatTurns,newItems:settings().newItems,profileId:settings().profileId});
  try{await storage.pull();}catch(error){trace.fail(error,'storage-pull');throw error;}
  if(intent!==readId||!sameIdentity(expected)||chat!==host.context().chat||(!force&&generationStopped)){trace.finish('cancelled','서버 확인 중 판독 취소');return null;}
@@ -286,7 +287,7 @@ if(eventTypes.CHAT_RENAMED)eventSource.on(eventTypes.CHAT_RENAMED,data=>{cancel(
 storage.onChange=()=>{cancel();store.invalidate();store.data=store.load();restoreActive(false);if(settings().enabled)outputGuard.install?.();else outputGuard.remove();ui.remoteRefresh();};
 storage.onStatus=()=>ui.storageStatus();
 let syncing=false;
-async function syncFromServer(){if(syncing||document.hidden)return;syncing=true;try{await storage.pull();}catch(error){storage.notify(error.message);}finally{syncing=false;}}
+async function syncFromServer(){if(!settings().enabled||syncing||document.hidden)return;syncing=true;try{await storage.pull();}catch(error){storage.notify(error.message);}finally{syncing=false;}}
 window.addEventListener('focus',syncFromServer);
 window.addEventListener('pageshow',syncFromServer);
 document.addEventListener('visibilitychange',syncFromServer);

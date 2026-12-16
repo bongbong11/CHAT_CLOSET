@@ -212,7 +212,11 @@ export function mergeEnvironmentFacts(facts,evidence,baseline){
  const locations=new Set(PEOPLE.map(who=>{const value=next.changes[who]?.context?.location;return value&&value!=='unknown'?value:baseline.people[who].context.location;}).filter(value=>value&&value!=='unknown'));
  if(locations.size<=1)for(const who of PEOPLE){
   const change=next.changes[who]||{context:{},actions:[]};
-  for(const [key,value] of Object.entries(shared))if((change.context[key]===undefined||change.context[key]==='unknown'||change.context[key]===null)&&value!==baseline.people[who].context[key])change.context[key]=value;
+  for(const [key,value] of Object.entries(shared)){
+   // Fresh explicit season metadata wins over a conflicting model estimate in the same scene.
+   if(key==='season'&&evidence.season){change.context.season=value;continue;}
+   if((change.context[key]===undefined||change.context[key]==='unknown'||change.context[key]===null)&&value!==baseline.people[who].context[key])change.context[key]=value;
+  }
   if(Object.keys(change.context).length||change.actions.length||change.transition!==undefined||change.review||change.observed?.length)next.changes[who]=change;
  }
  const display=environmentValues({...baseline.people.character.context,...next.changes.character?.context,...shared});
@@ -315,7 +319,10 @@ function score(item,context,preferred,{rotate=false,wornIds=new Set()}={}){
  const hot=context.temperature!==null?context.temperature>=26:context.weather==='hot'||context.season==='summer';
  if(cold){if(traits.climate.includes('cold'))value+=8;else if(traits.climate.includes('hot'))value-=10;}
  if(hot){if(traits.climate.includes('hot'))value+=8;else if(traits.climate.includes('cold'))value-=10;}
- if(!cold&&!hot&&['spring','autumn'].includes(context.season)&&traits.climate.includes('mild'))value+=5;
+ if(!cold&&!hot&&['spring','autumn'].includes(context.season)){
+  if(traits.climate.includes('mild'))value+=18;
+  else if(traits.climate.includes('hot')||traits.climate.includes('cold'))value-=8;
+ }
  if(/pregnan/i.test(context.conditions.join(' '))&&traits.fit.some(v=>['loose','adjustable','maternity'].includes(v)))value+=3;
  const needs=clothingNeeds(context);
  if(/waist|abdom|belly/.test(needs)&&traits.fit.some(v=>['loose','adjustable','maternity'].includes(v)))value+=8;
@@ -458,6 +465,17 @@ export function resolveOutfit(baseline,facts,wardrobes,memory={},policies={},opt
    if(candidate){wear(candidate);person.origins[candidate.id]='automatic';decision('replaced',{from:current.id,to:candidate.id,reason:mismatch.reason,rejected});}
    else{decision('no_suitable_owned',{id:current.id,reason:mismatch.reason,rejected});need(current.category,'suitability',{level:mismatch.level,cause:mismatch.reason,...(request.slot?{slot:request.slot}:{}),requirements:request.requirements});}
   }
+  // A cool shoulder-season boundary may replace an automatic estimate with a suitable owned item.
+  // Never force an explicit/manual outfit, invent a change in a continuous scene, or request a new purchase here.
+  const coolShoulder=['spring','autumn'].includes(context.season)&&context.temperature!==null&&context.temperature>=12&&context.temperature<20;
+  if(completed&&sceneTransition&&coolShoulder){
+   for(const current of [...person.items]){
+    if(!['상의','하의','신발'].includes(current.category)||person.origins[current.id]!=='automatic'||protectedIds.has(current.id)||blocked.has(current.category)||exceptions[categoryKeys[current.category]])continue;
+    const traits=itemTraits(current);if(!traits.climate.includes('hot')||traits.climate.includes('mild')||traits.climate.includes('cold'))continue;
+    const candidate=choose(current.category,item=>item.id!==current.id&&slot(item)===slot(current)&&itemTraits(item).coverage===traits.coverage&&itemTraits(item).climate.includes('mild')&&(!traits.use.length||traits.use.some(use=>itemTraits(item).use.includes(use))));
+    if(candidate){wear(candidate);person.origins[candidate.id]='automatic';decision('seasonal_fit',{from:current.id,to:candidate.id,reason:'cool_shoulder_season'});}
+   }
+  }
   const underwearCompletion=!person.matchKey&&!person.nude&&!person.items.some(item=>person.origins[item.id]==='manual')&&context.location==='home'&&context.phase==='resting'&&person.items.some(item=>underwearSlot(item)==='bra')&&person.items.some(item=>['upper','full'].includes(itemTraits(item).coverage));
   if(publicTransition||bootstrap||underwearCompletion){
    const incomplete=person.nude||!person.items.some(item=>['upper','full'].includes(itemTraits(item).coverage)&&!itemTraits(item).temporary);
@@ -486,6 +504,10 @@ export function resolveOutfit(baseline,facts,wardrobes,memory={},policies={},opt
   const cold=context.temperature!==null?context.temperature<12:context.weather==='cold'||context.weather==='snow'||context.season==='winter';
   const hot=context.temperature!==null?context.temperature>=26:context.weather==='hot';
   if(completed&&cold&&!blocked.has('겉옷')&&!exceptions.outerwear&&!person.items.some(item=>item.category==='겉옷')){const candidate=choose('겉옷',item=>itemTraits(item).climate.includes('cold'));if(candidate){wear(candidate);person.origins[candidate.id]='automatic';decision('completed',{id:candidate.id,reason:'cold'});}else need('겉옷','cold',{requirements:{climate:['cold']}});}
+  if(completed&&sceneTransition&&coolShoulder&&context.temperature<18&&!blocked.has('겉옷')&&!exceptions.outerwear&&!person.items.some(item=>item.category==='겉옷')){
+   const candidate=choose('겉옷',item=>itemTraits(item).climate.includes('mild'));
+   if(candidate){wear(candidate);person.origins[candidate.id]='automatic';decision('seasonal_fit',{id:candidate.id,reason:'cool_shoulder_layer'});}
+  }
   if(completed&&hot)person.items=person.items.filter(item=>item.category!=='겉옷'||!itemTraits(item).climate.includes('cold')||protectedIds.has(item.id)||!sceneTransition&&['explicit','manual'].includes(person.origins[item.id]));
   if(completed&&!cold&&context.weather==='rain'&&policy==='high'&&!exceptions.outerwear&&!blocked.has('겉옷')&&!person.items.some(item=>itemTraits(item).climate.includes('rain'))&&!person.items.some(item=>item.category==='겉옷'&&(protectedIds.has(item.id)||['explicit','manual'].includes(person.origins[item.id])))){
    const candidate=choose('겉옷',item=>itemTraits(item).climate.includes('rain'));

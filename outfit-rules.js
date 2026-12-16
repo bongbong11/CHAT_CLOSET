@@ -487,6 +487,12 @@ export function resolveOutfit(baseline,facts,wardrobes,memory={},policies={},opt
      const item=owned.find(value=>value.id===id);
      if(!item||blocked.has(item.category)||exceptions[categoryKeys[item.category]]||itemTraits(item).temporary||unsuitable(item,context)||item.category==='신발'&&context.exception==='barefoot')continue;
      if(person.items.some(worn=>protectedIds.has(worn.id)&&slot(worn)===slot(item)))continue;
+     // A remembered estimate is not a current clothing fact. On initial dressing, let a clearly
+     // better owned shoulder-season garment compete; preserve actual before-undress continuity.
+     if(bootstrap&&coolShoulder&&!memory[who]?.beforeUndress?.length&&['상의','하의','신발'].includes(item.category)){
+      const traits=itemTraits(item);
+      if(traits.climate.includes('hot')&&!traits.climate.includes('mild')&&!traits.climate.includes('cold')&&choose(item.category,candidate=>candidate.id!==item.id&&slot(candidate)===slot(item)&&itemTraits(candidate).coverage===traits.coverage&&itemTraits(candidate).climate.includes('mild')&&(!traits.use.length||traits.use.some(use=>itemTraits(candidate).use.includes(use)))))continue;
+     }
      if(!person.items.some(worn=>slot(worn)===slot(item)))wear(item);
     }
    }

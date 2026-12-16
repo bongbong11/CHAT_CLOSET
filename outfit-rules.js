@@ -320,8 +320,9 @@ function score(item,context,preferred,{rotate=false,wornIds=new Set()}={}){
  if(cold){if(traits.climate.includes('cold'))value+=8;else if(traits.climate.includes('hot'))value-=10;}
  if(hot){if(traits.climate.includes('hot'))value+=8;else if(traits.climate.includes('cold'))value-=10;}
  if(!cold&&!hot&&['spring','autumn'].includes(context.season)){
-  if(traits.climate.includes('mild'))value+=18;
-  else if(traits.climate.includes('hot')||traits.climate.includes('cold'))value-=8;
+  const seasonalCategory=['상의','하의','겉옷','신발'].includes(item.category);
+  if(traits.climate.includes('mild'))value+=seasonalCategory?18:5;
+  else if(seasonalCategory&&(traits.climate.includes('hot')||traits.climate.includes('cold')))value-=8;
  }
  if(/pregnan/i.test(context.conditions.join(' '))&&traits.fit.some(v=>['loose','adjustable','maternity'].includes(v)))value+=3;
  const needs=clothingNeeds(context);
@@ -471,6 +472,7 @@ export function resolveOutfit(baseline,facts,wardrobes,memory={},policies={},opt
   if(completed&&sceneTransition&&coolShoulder){
    for(const current of [...person.items]){
     if(!['상의','하의','신발'].includes(current.category)||person.origins[current.id]!=='automatic'||protectedIds.has(current.id)||blocked.has(current.category)||exceptions[categoryKeys[current.category]])continue;
+    if(context.activity?.requirements?.some(requirement=>requirement.category===current.category))continue;
     const traits=itemTraits(current);if(!traits.climate.includes('hot')||traits.climate.includes('mild')||traits.climate.includes('cold'))continue;
     const candidate=choose(current.category,item=>item.id!==current.id&&slot(item)===slot(current)&&itemTraits(item).coverage===traits.coverage&&itemTraits(item).climate.includes('mild')&&(!traits.use.length||traits.use.some(use=>itemTraits(item).use.includes(use))));
     if(candidate){wear(candidate);person.origins[candidate.id]='automatic';decision('seasonal_fit',{from:current.id,to:candidate.id,reason:'cool_shoulder_season'});}
@@ -504,7 +506,7 @@ export function resolveOutfit(baseline,facts,wardrobes,memory={},policies={},opt
   const cold=context.temperature!==null?context.temperature<12:context.weather==='cold'||context.weather==='snow'||context.season==='winter';
   const hot=context.temperature!==null?context.temperature>=26:context.weather==='hot';
   if(completed&&cold&&!blocked.has('겉옷')&&!exceptions.outerwear&&!person.items.some(item=>item.category==='겉옷')){const candidate=choose('겉옷',item=>itemTraits(item).climate.includes('cold'));if(candidate){wear(candidate);person.origins[candidate.id]='automatic';decision('completed',{id:candidate.id,reason:'cold'});}else need('겉옷','cold',{requirements:{climate:['cold']}});}
-  if(completed&&sceneTransition&&coolShoulder&&context.temperature<18&&!blocked.has('겉옷')&&!exceptions.outerwear&&!person.items.some(item=>item.category==='겉옷')){
+  if(completed&&sceneTransition&&coolShoulder&&context.temperature<18&&!blocked.has('겉옷')&&!exceptions.outerwear&&!person.items.some(item=>item.category==='겉옷')&&!context.activity?.requirements?.some(requirement=>requirement.category==='겉옷')&&person.items.some(item=>item.category==='상의'&&person.origins[item.id]==='automatic')&&!person.items.some(item=>item.category==='상의'&&(protectedIds.has(item.id)||['explicit','manual'].includes(person.origins[item.id])))){
    const candidate=choose('겉옷',item=>itemTraits(item).climate.includes('mild'));
    if(candidate){wear(candidate);person.origins[candidate.id]='automatic';decision('seasonal_fit',{id:candidate.id,reason:'cool_shoulder_layer'});}
   }

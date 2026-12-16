@@ -85,6 +85,7 @@ export function sceneSummary(state){
  const summary={...(state?.sceneKo||{})},contexts=['character','persona'].map(who=>state?.people?.[who]?.context||{}),context=contexts.find(c=>c.location&&c.location!=='unknown')||contexts[0]||{};
  const labels={location:{home:'집',outside:'외부',work:'직장',school:'학교',hospital:'병원',other:'기타 장소'},phase:{resting:'휴식',washing:'씻는 중',after_washing:'씻은 후',sleeping:'수면',preparing:'준비 중',outdoors:'외출 중',working:'일하는 중',formal:'격식 있는 자리',care:'돌봄·치료'},weather:WEATHER_LABELS};
  summary.activity=labels.phase[context.phase]||'';
+ summary.season=({spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'})[context.season]||'';
  for(const [field,key] of [['place','location'],['activity','phase'],['weather','weather']])if(!summary[field]||summary[field]==='불명')summary[field]=labels[key][context[key]]||'';
  if(typeof context.temperature==='number'&&Number.isFinite(context.temperature)&&!String(summary.weather).includes('°')&&!String(summary.weather).includes('℃'))summary.weather=[summary.weather,context.temperature+'℃'].filter(Boolean).join(' · ');
  return summary;
@@ -474,7 +475,7 @@ export class Engine {
   const environmentStart=recentTurnStart(messages,this.store.data.settings.chatTurns),collect=list=>Object.assign({},...list.map(message=>readEnvironment(message.content)));
   const previousEnvironment=collect(messages.slice(environmentStart,start)),freshEnvironment=collect(messages.slice(Math.max(environmentStart,start)));
   const unconfirmed=key=>['character','persona'].every(who=>baseline.people[who].context[key]===null||baseline.people[who].context[key]==='unknown');
-  const environmentEvidence=timeline?.detached?collect(messages.slice(Math.max(environmentStart,messages.findLastIndex(message=>message.role==='character')))):force||start===0?collect(messages.slice(environmentStart)):{...Object.fromEntries(Object.entries(previousEnvironment).filter(([key])=>unconfirmed(key))),...Object.fromEntries(Object.entries(freshEnvironment).filter(([key,value])=>value!==previousEnvironment[key]||unconfirmed(key)))};
+  const environmentEvidence=timeline?.detached?collect(messages.slice(Math.max(environmentStart,messages.findLastIndex(message=>message.role==='character')))):force||start===0?collect(messages.slice(environmentStart)):{...Object.fromEntries(Object.entries(previousEnvironment).filter(([key])=>unconfirmed(key))),...Object.fromEntries(Object.entries(freshEnvironment).filter(([key,value])=>key==='season'||value!==previousEnvironment[key]||unconfirmed(key)))};
   const unconfirmedOutfit=Object.values(baseline.people).some(person=>person.outfitStatus==='unknown'&&!person.nude&&!person.items.length&&!person.matchKey&&person.context.location!=='unknown'&&['resting','preparing','outdoors','working','formal'].includes(person.context.phase));
   const needsRead=force||unconfirmedOutfit||chatId&&(!timeline||timeline.detached)||(start!==messages.length&&(!gate||needsOutfitRead(messages,start)));
   const attemptKey=JSON.stringify([id,bid,chatId,key,profileId,epoch]);

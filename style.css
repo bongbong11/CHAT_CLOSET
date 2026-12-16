@@ -243,3 +243,32 @@
 .kc-inline-tools button:disabled{opacity:.45;cursor:default}
 .kc-bubble header>span{white-space:nowrap}.kc-bubble header{gap:5px}.kc-quick-tools{margin-left:auto}
 @container(max-width:340px){.kc-inline-head{padding-right:7px;gap:2px}.kc-inline-head .kc-inline-toggle{gap:5px;padding-left:9px!important}.kc-inline-head .kc-inline-toggle>span:first-of-type{font-size:11px}.kc-inline-tools{gap:3px}.kc-inline-tools button{font-size:9px;padding:4px}.kc-inline-head .kc-inline-chevron{font-size:13px}}
+/* 설정창 UI 글씨 크기 배율(--kc-ui-scale: 0.8 ~ 1.4) 전역 반영 */
+.kc-dialog h2{font-size:calc(18px * var(--kc-ui-scale,1))}
+.kc-dialog h3{font-size:calc(16px * var(--kc-ui-scale,1))}
+.kc-dialog header small{font-size:calc(9px * var(--kc-ui-scale,1))}
+.kc-dialog button,.kc-bubble button,.kc-dialog select,.kc-dialog input:not([type=checkbox]),.kc-field,.kc-check{font-size:calc(12px * var(--kc-ui-scale,1))}
+.kc-muted{font-size:calc(11px * var(--kc-ui-scale,1))}
+.kc-scene,#kikki-closet-dialog .kc-scene{font-size:calc(11.5px * var(--kc-ui-scale,1))}
+.kc-look-head .kc-label,#kikki-closet-dialog .kc-label{font-size:calc(12px * var(--kc-ui-scale,1))}
+.kc-look-count{font-size:calc(10.5px * var(--kc-ui-scale,1))}
+.kc-look-row{font-size:calc(11.5px * var(--kc-ui-scale,1))}
+.kc-look-state,.kc-wardrobe-badge{font-size:calc(9.5px * var(--kc-ui-scale,1))}
+.kc-look-meta,.kc-look-meta .kc-worn-brand{font-size:calc(10px * var(--kc-ui-scale,1))}
+.kc-wardrobe-row{font-size:calc(12px * var(--kc-ui-scale,1))}
+.kc-wardrobe-brand{font-size:calc(10px * var(--kc-ui-scale,1))}
+.kc-wardrobe-heading{font-size:calc(11px * var(--kc-ui-scale,1))}
+.kc-wardrobe-tabs .tag{font-size:calc(11px * var(--kc-ui-scale,1))}
+.kc-collected{font-size:calc(11px * var(--kc-ui-scale,1))}
+.kc-collected summary{font-size:calc(12px * var(--kc-ui-scale,1))}
+.kc-settings-card .kc-card-title{font-size:calc(12px * var(--kc-ui-scale,1))}
+.kc-inline-card{font-size:calc(12px * var(--kc-ui-scale,1))}
+.kc-inline-toggle>span:first-of-type{font-size:calc(13px * var(--kc-ui-scale,1))}
+.kc-inline-person h4{font-size:calc(12px * var(--kc-ui-scale,1))}
+.kc-inline-row dt,.kc-inline-item em,.kc-inline-body footer,.kc-inline-empty{font-size:calc(11px * var(--kc-ui-scale,1))}
+.kc-inline-item small{font-size:calc(10px * var(--kc-ui-scale,1))}
+@media(max-width:600px){
+ .kc-dialog button,.kc-bubble button,.kc-dialog .tag{font-size:calc(10.5px * var(--kc-ui-scale,1))}
+ .kc-look-row{font-size:calc(11px * var(--kc-ui-scale,1))}
+ .kc-wardrobe-row{font-size:calc(11px * var(--kc-ui-scale,1))}
+}

@@ -75,6 +75,7 @@ export function itemTraits(item){
  if(/\b(?:slip.on|easy.on|velcro)\b/.test(description))add('fit','easy_on');
  if(/\b(?:puffer|winter|insulated|thermal|wool coat|overcoat|fleece|parka|down jacket|heavy knit|wool sweater|cloak|cape|mantle|durumagi|haori|fur)\b|망토|두루마기|하오리|패딩|기모|겨울/i.test(description))add('climate','cold');
  if(/\b(?:raincoat|rain jacket|waterproof|rain boots)\b/.test(description))add('climate','rain');
+ if(/\b(?:spring|autumn|fall weather|transitional|mid[ -]?weight|lightweight knit|lightweight jacket|light jacket|light cardigan)\b|간절기|봄가을|봄·가을|얇은 가디건|얇은 재킷/i.test(description))add('climate','mild');
  if(/\b(?:summer|shorts|sleeveless|linen|tank top|sundress|short.sleeve|sandals?)\b|반팔|반바지|민소매|린넨|여름/i.test(description))add('climate','hot');
  if(/\b(?:suit|tuxedo|evening|formal|dress shirt|tailored|ballgown|doublet|ceremonial)\b|예복|관복/i.test(description))add('use','formal');
  if(/\b(?:t.shirt|jeans|hoodie|sweatshirt|shorts)\b/.test(description))add('use','casual');

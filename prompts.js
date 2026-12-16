@@ -66,7 +66,7 @@ context may contain only:
 - conditions: new short English physical/care facts
 - needs: new short English strings for continuing physical/care constraints. Put activity-specific garment requirements only in activity.requirements.
 - resolvedConditions/resolvedNeeds: exact saved English facts explicitly ended
-- season: spring|summer|autumn|winter
+- season: spring|summer|autumn|winter. Prefer explicit current scene metadata over guesses; otherwise infer only when the established date, location, and world calendar support it. Retain the last confirmed season when there is no new evidence. Do not assume a northern-hemisphere calendar. Temperature and weather still govern actual exposure.
 - temperature: Celsius number
 - weather: mild|hot|cold|rain|snow
 - purpose: casual|work|formal|care

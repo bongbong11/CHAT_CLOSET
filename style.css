@@ -1,3 +1,4 @@
+@font-face{font-family:'YeongdeokSea';src:url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2307-1@1.1/YeongdeokSea.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}
 .kc-dialog,.kc-bubble,.kc-toast{--kc-ink:var(--SmartThemeBodyColor,#393744);--kc-paper:var(--SmartThemeBlurTintColor,#f5f1eb);--kc-edge:var(--SmartThemeBorderColor,#cfc5d4);--kc-accent:var(--SmartThemeQuoteColor,#80658e);color:var(--kc-ink);font-family:inherit}
 .kc-dialog{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);max-width:none;margin:auto;padding:0;border:1px solid var(--kc-edge);border-radius:15px;background:var(--kc-paper);box-shadow:0 18px 60px #0006;overflow:auto;overscroll-behavior:contain;isolation:isolate}
 .kc-dialog::backdrop{background:#0009;backdrop-filter:blur(3px)}.kc-bubble::backdrop{background:transparent}
@@ -252,6 +253,8 @@
 @container(max-width:340px){.kc-inline-head{padding-right:7px;gap:2px}.kc-inline-head .kc-inline-toggle{gap:5px;padding-left:9px!important}.kc-inline-head .kc-inline-toggle>span:first-of-type{font-size:11px}.kc-inline-tools{gap:3px}.kc-inline-tools button{font-size:9px;padding:4px}.kc-inline-head .kc-inline-chevron{font-size:13px}}
 /* 설정창 UI 글씨 크기 배율(--kc-ui-scale: 0.8 ~ 1.4) 전역 반영 */
 .kc-dialog h2{font-size:calc(18px * var(--kc-ui-scale,1))}
+#kikki-closet-dialog .kc-title h2{font-family:'YeongdeokSea',cursive!important;font-weight:700!important;-webkit-text-stroke:.45px currentColor;font-size:calc(24px * var(--kc-ui-scale,1))!important;line-height:1.15;letter-spacing:.3px}
+#kikki-closet-dialog .kc-title h2 .kc-title-ui{font-size:.76em;display:inline-block;margin:0 .5px}
 .kc-dialog h3{font-size:calc(16px * var(--kc-ui-scale,1))}
 .kc-dialog header small{font-size:calc(9px * var(--kc-ui-scale,1))}
 .kc-dialog button,.kc-bubble button,.kc-dialog select,.kc-dialog input:not([type=checkbox]),.kc-field,.kc-check{font-size:calc(12px * var(--kc-ui-scale,1))}

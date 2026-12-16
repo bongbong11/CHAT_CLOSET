@@ -15,7 +15,7 @@ export function createUI(api){
  const el=(tag,cls)=>{const node=document.createElement(tag);node.className=cls;return node;};
  const button=(label,action,cls='',attrs='')=>`<button type="button" class="${cls}" data-action="${action}" ${attrs}>${label}</button>`;
  const mascot=(cls='kc-inline-mascot')=>`<img class="${cls}" src="${asset('kikki-closed.webp')}" alt="">`;
- const title=label=>`<header><h3>${label}</h3>${button('×','sub-close','icon')}</header>`;
+ const title=(label,back='')=>`<header><div class="kc-sub-head">${back?button('←',back,'icon','title="뒤로가기" aria-label="뒤로가기"'):''}<h3>${label}</h3></div>${button('×','sub-close','icon')}</header>`;
  const run=async fn=>{try{await fn();await api.flush();}catch(e){if(e.name!=='AbortError')error(e);}};
  function interventionPopup(){
   const {identity}=api.state();
@@ -51,7 +51,7 @@ export function createUI(api){
    d.querySelectorAll('[data-action="analyze"],[data-action="regenerate-start"],[data-action="refill-wardrobe"],[data-action="translate-profile"],[data-action="save-outfit"],[data-action="save-profile"],[data-action="promote"]').forEach(node=>{if(busy){if(!node.hasAttribute('data-job-disabled'))node.dataset.jobDisabled=String(node.disabled);node.disabled=true;}else if(node.hasAttribute('data-job-disabled')){node.disabled=node.dataset.jobDisabled==='true';delete node.dataset.jobDisabled;}});
   }
  }
- function popup(label,body){if(api.state().backgroundTask)notice?.remove();closeSub();const d=el('dialog','kc-dialog kc-sub');sub=d;d.innerHTML=title(label)+`<div class="kc-content">${body}</div>`;document.body.append(d);d.addEventListener('click',click);d.addEventListener('change',change);d.addEventListener('cancel',event=>{d.backgroundDismissed=true;if(api.state().backgroundTask||api.state().pending){event.preventDefault();returnToChat();}});d.addEventListener('close',()=>{d.remove();if(sub===d)sub=null;moveNotice();});d.showModal();renderTasks();moveNotice();return d;}
+ function popup(label,body,back=''){if(api.state().backgroundTask)notice?.remove();closeSub();const d=el('dialog','kc-dialog kc-sub');sub=d;d.innerHTML=title(label,back)+`<div class="kc-content">${body}</div>`;document.body.append(d);d.addEventListener('click',click);d.addEventListener('change',change);d.addEventListener('cancel',event=>{d.backgroundDismissed=true;if(api.state().backgroundTask||api.state().pending){event.preventDefault();returnToChat();}});d.addEventListener('close',()=>{d.remove();if(sub===d)sub=null;moveNotice();});d.showModal();renderTasks();moveNotice();return d;}
  function error(value){api.logError?.(value);const message=value?.message||String(value);const d=sub?.open?sub:dialog?.open?dialog.querySelector('.kc-main'):null;if(d){let n=d.querySelector('.kc-error');if(!n){n=el('p','kc-error');n.setAttribute('role','alert');d.append(n);}n.textContent=message;if(api.logs){const show=el('button','kc-log-error-link');show.type='button';show.dataset.action='logs';show.textContent='작업·오류 로그 보기';n.append(document.createElement('br'),show);}n.scrollIntoView({block:'nearest'});}else globalThis.toastr?.error(message,'끼끼의상실');}
  function sceneLabel(state){if(!state)return '아직 착장을 판독하지 않았어요.';const scene=sceneSummary(state);return [scene.place,scene.activity,scene.time,scene.weather].filter(x=>x&&x!=='불명'&&(koreanDisplay(x)||/^[\d\s:./°℃%–—-]+$/.test(x))).join(' · ')||'현재 상황 정보 없음';}
  function itemLabel(item){return itemUiLabel(item);}
@@ -141,7 +141,7 @@ export function createUI(api){
 
  const logLabels={scene:'장면 판독',storage:'서버 저장',task:'의상 작업',error:'오류',analysis:'취향·옷장 생성',translation:'번역',items:'부족 의상 생성',test:'연결 확인'};
  const outcomeLabels={running:'진행 중',applied:'적용',partial:'일부 적용',unchanged:'유지',unusable:'내용 확인 보류',skipped:'생략',deferred:'대기',deduplicated:'중복 생략',cancelled:'취소',completed:'완료',received:'응답 처리',saved:'저장 완료',error:'실패'};
- function logsView(){const d=popup('작업·오류 로그','');d.dataset.logs='true';d.logFilter='all';renderLogs();}
+ function logsView(){const d=popup('작업·오류 로그','','settings');d.dataset.logs='true';d.logFilter='all';renderLogs();}
  function renderLogs(){
   const d=sub;if(!d?.open||!d.dataset.logs)return;
   const content=d.querySelector('.kc-content'),scroll=content.scrollTop,opened=new Set([...content.querySelectorAll('details[open]')].map(node=>node.dataset.logId));
@@ -152,7 +152,7 @@ export function createUI(api){
  let logFrame;
  api.logs?.subscribe(()=>{if(!sub?.dataset.logs||logFrame)return;logFrame=requestAnimationFrame(()=>{logFrame=null;renderLogs();});});
  function logTextView(value=api.logs?.copy()||'',message='현재 보관된 로그를 한곳에 모았습니다. 이 복사본은 자동 갱신되지 않아 선택 중 내용이 바뀌지 않습니다.'){
-  const d=popup('진단 로그 복사본','<div class="kc-actions">'+button('복사본 전체 복사','logs-copy')+button('전체 선택','logs-select')+button('작업별 보기','logs')+'</div><p class="kc-muted">'+esc(message)+'</p><textarea class="kc-log-export" readonly aria-label="진단 로그 전체 복사본" spellcheck="false"></textarea><p class="kc-log-copy-status kc-muted" role="status"></p>');
+  const d=popup('진단 로그 복사본','<div class="kc-actions">'+button('복사본 전체 복사','logs-copy','primary')+button('전체 선택','logs-select')+button('작업별 보기','logs')+'</div><p class="kc-muted">'+esc(message)+'</p><textarea class="kc-log-export" readonly aria-label="진단 로그 전체 복사본" spellcheck="false"></textarea><p class="kc-log-copy-status kc-muted" role="status"></p>','logs');
   d.logSnapshot=value;d.querySelector('.kc-log-export').value=value;
  }
  async function copyLogs(id){

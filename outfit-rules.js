@@ -276,7 +276,10 @@ function suitability(item,context){
  const traits=itemTraits(item),needs=clothingNeeds(context),description=[item.name,...(item.features||[])].join(' ').toLowerCase();
  const outdoors=(context.space==='public'||['outside','work','school'].includes(context.location))&&['outdoors','working','formal'].includes(context.phase);
  const cold=context.temperature!==null?context.temperature<12:context.weather==='cold'||context.weather==='snow'||context.season==='winter';
+ const hot=context.temperature!==null?context.temperature>=26:context.weather==='hot'||context.season==='summer';
  if(outdoors&&cold&&item.category==='겉옷'&&traits.climate.includes('hot')&&!traits.climate.includes('cold'))return {reason:'cold_protection',level:1,climate:['cold']};
+ if(outdoors&&cold&&['상의','하의'].includes(item.category)&&traits.climate.includes('hot')&&!traits.climate.includes('cold')&&!traits.climate.includes('mild'))return {reason:'cold_protection',level:1,climate:['cold','mild']};
+ if(hot&&['상의','하의','겉옷'].includes(item.category)&&traits.climate.includes('cold')&&!traits.climate.includes('hot')&&!traits.climate.includes('mild'))return {reason:'heat_comfort',level:1,climate:['hot','mild']};
  const waist=item.category==='하의'||item.category==='속옷'&&slot(item)==='briefs'||traits.coverage==='full';
  if(waist&&/waist|abdom|belly/.test(needs)&&/tight|slim|compression|rigid|non.stretch|슬림|압박|비신축/.test(description)&&!traits.fit.some(v=>['loose','adjustable','maternity'].includes(v)))return {reason:'waist_pressure',level:1,fit:['loose','adjustable','maternity']};
  if(/loose fit|no pressure/.test(needs)&&/tight|slim|compression|슬림|압박/.test(description)&&!traits.fit.includes('loose'))return {reason:'pressure',level:1,fit:['loose']};
@@ -308,8 +311,11 @@ function score(item,context,preferred,{rotate=false,wornIds=new Set()}={}){
  if(context.phase==='working'&&traits.use.includes('work'))value+=6;
  if(context.phase==='formal'&&traits.use.includes('formal'))value+=6;
  if(traits.climate.includes(context.weather))value+=4;
- if(context.season==='winter'&&traits.climate.includes('cold'))value+=3;
- if(context.season==='summer'&&traits.climate.includes('hot'))value+=3;
+ const cold=context.temperature!==null?context.temperature<12:context.weather==='cold'||context.weather==='snow'||context.season==='winter';
+ const hot=context.temperature!==null?context.temperature>=26:context.weather==='hot'||context.season==='summer';
+ if(cold){if(traits.climate.includes('cold'))value+=8;else if(traits.climate.includes('hot'))value-=10;}
+ if(hot){if(traits.climate.includes('hot'))value+=8;else if(traits.climate.includes('cold'))value-=10;}
+ if(!cold&&!hot&&['spring','autumn'].includes(context.season)&&traits.climate.includes('mild'))value+=5;
  if(/pregnan/i.test(context.conditions.join(' '))&&traits.fit.some(v=>['loose','adjustable','maternity'].includes(v)))value+=3;
  const needs=clothingNeeds(context);
  if(/waist|abdom|belly/.test(needs)&&traits.fit.some(v=>['loose','adjustable','maternity'].includes(v)))value+=8;

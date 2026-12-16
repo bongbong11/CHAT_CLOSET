@@ -73,9 +73,9 @@ export function itemTraits(item){
  if(/\b(?:front.opening|button.front|zip.front|button.down)\b/.test(description))add('fit','front_opening');
  if(/\b(?:flat|sneakers|loafers|slippers)\b/.test(description))add('fit','flat');
  if(/\b(?:slip.on|easy.on|velcro)\b/.test(description))add('fit','easy_on');
- if(/\b(?:puffer|winter|insulated|thermal|wool coat|overcoat|cloak|cape|mantle|durumagi|haori|fur)\b|망토|두루마기|하오리/i.test(description))add('climate','cold');
+ if(/\b(?:puffer|winter|insulated|thermal|wool coat|overcoat|fleece|parka|down jacket|heavy knit|wool sweater|cloak|cape|mantle|durumagi|haori|fur)\b|망토|두루마기|하오리|패딩|기모|겨울/i.test(description))add('climate','cold');
  if(/\b(?:raincoat|rain jacket|waterproof|rain boots)\b/.test(description))add('climate','rain');
- if(/\b(?:summer|shorts|sleeveless|linen)\b/.test(description))add('climate','hot');
+ if(/\b(?:summer|shorts|sleeveless|linen|tank top|sundress|short.sleeve|sandals?)\b|반팔|반바지|민소매|린넨|여름/i.test(description))add('climate','hot');
  if(/\b(?:suit|tuxedo|evening|formal|dress shirt|tailored|ballgown|doublet|ceremonial)\b|예복|관복/i.test(description))add('use','formal');
  if(/\b(?:t.shirt|jeans|hoodie|sweatshirt|shorts)\b/.test(description))add('use','casual');
  if(/\b(?:uniform|scrubs|workwear|work shirt)\b/.test(description))add('use','work');

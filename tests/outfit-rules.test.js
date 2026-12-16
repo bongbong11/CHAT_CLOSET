@@ -748,3 +748,28 @@ test('스토리 기반 자연 환복은 최근 착장을 피해 로테이션하�
  assert.ok(keptIds.includes('top1')&&keptIds.includes('bot1')&&keptIds.includes('shoe1'));
  assert.ok(!keptIds.includes('acc1'));
 });
+
+test('겨울 외출에는 여름 전용 상·하의를 제외하고 여름에는 겨울 전용 상·하의를 교체한다',()=>{
+ const stock=[
+  {id:'summer-top',category:'상의',name:'sleeveless linen top',color:'white',brand:'Maker',available:true,traits:{use:['casual'],climate:['hot'],fit:[]}},
+  {id:'winter-top',category:'상의',name:'heavy knit wool sweater',color:'navy',brand:'Maker',available:true,traits:{use:['casual'],climate:['cold'],fit:[]}},
+  {id:'summer-bot',category:'하의',name:'cotton shorts',color:'beige',brand:'Maker',available:true,traits:{use:['casual'],climate:['hot'],fit:[]}},
+  {id:'winter-bot',category:'하의',name:'fleece trousers',color:'charcoal',brand:'Maker',available:true,traits:{use:['casual'],climate:['cold'],fit:[]}},
+  {id:'winter-coat',category:'겉옷',name:'wool coat',color:'black',brand:'Maker',available:true,traits:{use:['casual'],climate:['cold'],fit:[]}},
+  {id:'shoes',category:'신발',name:'sneakers',color:'white',brand:'Maker',available:true,traits:{use:['casual'],climate:['mild'],fit:['flat']}},
+ ];
+ const winterBase=emptyState();
+ winterBase.people.character.context={location:'home',space:'private',phase:'resting',conditions:[],needs:[],season:'winter',temperature:2,weather:'cold',purpose:'casual',exception:''};
+ winterBase.people.character.items=[stock[0],stock[2]];winterBase.people.character.outfitStatus='known';
+ const winterOut=resolveOutfit(winterBase,validateSceneFacts({changes:{character:{context:{location:'outside',space:'public',phase:'outdoors'},transition:true}}}),{character:stock,persona:[]});
+ const winterIds=winterOut.state.people.character.items.map(i=>i.id);
+ assert.ok(winterIds.includes('winter-top')&&winterIds.includes('winter-bot')&&winterIds.includes('winter-coat'));
+ assert.ok(!winterIds.includes('summer-top')&&!winterIds.includes('summer-bot'));
+ const summerBase=emptyState();
+ summerBase.people.character.context={location:'outside',space:'public',phase:'outdoors',conditions:[],needs:[],season:'summer',temperature:31,weather:'hot',purpose:'casual',exception:''};
+ summerBase.people.character.items=[stock[1],stock[3],stock[5]];summerBase.people.character.outfitStatus='known';
+ const summerOut=resolveOutfit(summerBase,validateSceneFacts({changes:{character:{context:{season:'summer',temperature:31,weather:'hot'},transition:true}}}),{character:stock,persona:[]});
+ const summerIds=summerOut.state.people.character.items.map(i=>i.id);
+ assert.ok(summerIds.includes('summer-top')&&summerIds.includes('summer-bot'));
+ assert.ok(!summerIds.includes('winter-top')&&!summerIds.includes('winter-bot'));
+});

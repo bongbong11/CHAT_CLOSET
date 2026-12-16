@@ -77,11 +77,46 @@ export function createHost(context,service,worldInfo,diagnostics={}){
   const active=descriptions[avatar]||Object.values(descriptions).find(entry=>entry?.name===c.name1);
   return [...new Set([c.powerUserSettings?.persona_description_lorebook,active?.lorebook].filter(Boolean))];
  }
+ async function weaveKitSource(ch){
+  if(!ch)return null;
+  const kit=await globalThis.weaveKitReaderSource?.(ch);
+  if(!kit)return null;
+  const entries={...(kit.entries||{})};
+  const c=context();
+  if(c.extensionSettings?.weaveKit?.enabled===true&&c.chatId&&typeof globalThis.fetch==='function'&&typeof c.getRequestHeaders==='function'){
+   try{
+    const response=await globalThis.fetch('/api/plugins/weave-kit/state',{method:'POST',headers:c.getRequestHeaders(),body:JSON.stringify({avatar:ch.avatar,name:ch.name})});
+    if(response.ok){
+     const state=await response.json();
+     const slotId=state?.bindings?.[c.chatId],slot=state?.slots?.find(s=>s.id===slotId);
+     if(slot?.groups){
+      const labels=['성격','킨크','NPC'];
+      const categoryOf=(g,i)=>i<3?i:g.category;
+      for(const [i,g] of slot.groups.entries()){
+       if(!g?.enabled||!String(g.text||'').trim())continue;
+       const uid=String(g.uid??i);
+       if(Object.hasOwn(entries,uid))continue;
+       const cat=categoryOf(g,i),n=slot.groups.slice(0,i+1).filter((x,j)=>categoryOf(x,j)===cat).length;
+       entries[uid]={uid,comment:(labels[cat]||'분리 정보')+' '+n,content:g.text,disable:false};
+      }
+     }
+    }
+   }catch{}
+  }
+  const books=[...(kit.books||[])];
+  if(kit.book&&Object.keys(entries).length&&!books.includes(kit.book))books.push(kit.book);
+  return {...kit,entries,books};
+ }
  async function sheet(kind){
   const c=context(),ch=c.characters?.[c.characterId];
   if(kind==='character'){
    if(!ch)throw Error('캐릭터 채팅을 먼저 여세요.');
    const card=ch.data||ch;
+   const kit=await weaveKitSource(ch);
+   if(kit){
+    if(!String(kit.sheet||'').trim())throw Error('위브키트 슬롯의 캐시트가 비어 있습니다.');
+    return {kind,name:card.name||ch.name||c.name2||'캐릭터',source:String(kit.sheet)};
+   }
    const parts=[['DESCRIPTION',card.description],['PERSONALITY',card.personality]]
     .filter(([,value])=>String(value||'').trim()).map(([label,value])=>`${label}:\n${value}`);
    if(!parts.length)throw Error('캐릭터 설명과 성격 요약을 찾지 못했습니다.');
@@ -96,11 +131,13 @@ export function createHost(context,service,worldInfo,diagnostics={}){
   return {kind,name:c.name1||active?.name||'페르소나',source:String(source)};
  }
  async function lore(kind){
-  const names=kind==='character'?linkedCharacterBooks():await personaBookNames();
+  const c=context();
+  const kit=kind==='character'?await weaveKitSource(c.characters?.[c.characterId]):null;
+  const names=kind==='character'?[...new Set([...linkedCharacterBooks(),...(kit?.books||[])])]:await personaBookNames();
   if(!names.length)return [];
-  if(typeof worldInfo.loadWorldInfo!=='function')throw Error('연결된 로어북을 읽을 수 없습니다.');
+  if(names.some(book=>!kit||book!==kit.book)&&typeof worldInfo.loadWorldInfo!=='function')throw Error('연결된 로어북을 읽을 수 없습니다.');
   const loaded=await Promise.all(names.map(async book=>{
-   const data=await worldInfo.loadWorldInfo(book);
+   const data=kit&&book===kit.book?{entries:kit.entries}:await worldInfo.loadWorldInfo(book);
    return Object.entries(data?.entries||{}).filter(([,entry])=>!entry?.disable&&String(entry?.content||'').trim()).map(([uid,entry])=>({book,uid:String(uid),title:text(entry.comment||(entry.key||[]).join(', ')||`엔트리 ${uid}`,150),content:text(entry.content,12000)}));
   }));
   return loaded.flat();

@@ -197,3 +197,21 @@ test('배열 targets 분석 요청은 진단 로그에 배열 인덱스 대신 �
  const req=logs.list()[0].events.find(e=>e.stage==='request');
  assert.ok(Array.isArray(req.data.messages));assert.equal(req.data.targets,undefined);
 });
+
+test('위브키트 활성화 시 슬롯 캐시트와 누락된 킨크 포함 분리 정보를 로어북과 함께 불러온다',async()=>{
+ const ch={avatar:'a.png',name:'A',data:{name:'A',description:'기본 설명',personality:'기본 성격',extensions:{world:'기본책'}}};
+ const context=()=>({characterId:0,characters:[ch],chatId:'chat-1',extensionSettings:{weaveKit:{enabled:true}},getRequestHeaders:()=>({'Content-Type':'application/json'}),powerUserSettings:{}});
+ const world={world_info:{charLore:[]},loadWorldInfo:async book=>({entries:{1:{comment:book+' 엔트리',content:'로어 내용'}}})};
+ const prevReader=globalThis.weaveKitReaderSource,prevFetch=globalThis.fetch;
+ try{
+  globalThis.weaveKitReaderSource=async card=>card===ch?{sheet:'DESCRIPTION:\n위브키트 슬롯 설명',book:'위브키트_A',books:['전역책','위브키트_A'],entries:{0:{uid:0,comment:'성격 1',content:'차분함',disable:false}}}:null;
+  globalThis.fetch=async()=>({ok:true,json:async()=>({bindings:{'chat-1':'slot-1'},slots:[{id:'slot-1',groups:[{uid:0,enabled:true,text:'차분함'},{uid:1,enabled:true,text:'다른 확장용 킨크 설정'},{uid:2,enabled:false,text:'꺼진 NPC'}]}]})});
+  const h=createHost(context,{},world);
+  const sheet=await h.sheet('character');assert.equal(sheet.source,'DESCRIPTION:\n위브키트 슬롯 설명');
+  const lore=await h.lore('character');
+  assert.deepEqual(lore.map(x=>x.title),['기본책 엔트리','전역책 엔트리','성격 1','킨크 1']);
+  globalThis.weaveKitReaderSource=async()=>null;
+  const fallbackSheet=await h.sheet('character');assert.match(fallbackSheet.source,/기본 설명/);
+  const fallbackLore=await h.lore('character');assert.deepEqual(fallbackLore.map(x=>x.title),['기본책 엔트리']);
+ }finally{globalThis.weaveKitReaderSource=prevReader;globalThis.fetch=prevFetch;}
+});

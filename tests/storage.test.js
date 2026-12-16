@@ -159,3 +159,11 @@ test('서버 갱신 뒤 보정 저장이 시작되면 끝날 때까지 저장 �
  try{assert.equal(mobile.status,'서버에 저장 중…');}finally{release();await mobile.flush();}
  assert.equal(mobile.status,'서버 저장됨');assert.equal(s.data().settings.displayLimit,2);assert.equal(s.data().characters.c.name,'Updated');assert.equal(s.record.transaction,undefined);
 });
+
+test('신규 서버 초기화 시 손상된 구버전 브라우저 데이터 때문에 영구 차단되지 않는다',async()=>{
+ const s=server(),legacy=memory();legacy.setItem(KEY,'{broken json');
+ const pc=await s.client(legacy);
+ assert.equal(pc.ready,true);assert.equal(pc.error,null);assert.equal(pc.legacyAvailable,false);
+ const store=new Store(pc);store.createCharacter('c','정상 생성');await pc.flush();
+ assert.equal(s.data().characters.c.name,'정상 생성');
+});

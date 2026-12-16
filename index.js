@@ -15,11 +15,11 @@ import {WARDROBE_TABS,wardrobeTargets,wardrobeDeficits,ownedItems,mergeWardrobe,
 const logs=new DiagnosticLog();
 const logScope=()=>{const i=host.identity(),v=current();return {character:i?.id,chat:i?.chat,branch:v?.bid,persona:i?.personaKey};};
 const host=createHost(getContext,ConnectionManagerRequestService,worldInfo,{logs,scope:()=>logScope(),trace:()=>analysisController?.trace});
-const outputGuard=installOutputGuard(getContext);
 let legacyStorage;try{legacyStorage=localStorage;}catch{}
 const storage=await new ServerStorage({headers:()=>getContext().getRequestHeaders(),legacy:legacyStorage,logs}).init();
 const store=new Store(storage,{compactConfirmed:true});
 const settings=()=>store.data.settings;
+const outputGuard=installOutputGuard(getContext,{isEnabled:()=>settings().enabled});
 const engine=new Engine(store,(system,data,signal,profileId,trace)=>host.request(profileId,system,data,signal,'scene',trace),(data,signal,profileId,trace)=>host.request(profileId,OUTFIT_ITEMS,data,signal,'items',trace));
 let manualRead=null;
 let analysisController=null,backgroundTask='',deferredRead=false,deferredForce=false,revision=0,timer=null,prepared=null,pending=false,injectionError='',runningRead=null,readId=0,generating=false,generationStopped=false,messageView=null;
@@ -223,14 +223,14 @@ const ui=createUI({base:new URL('.',import.meta.url),state,refreshViews:()=>mess
   finally{finishTask(controller);}
  },
  saveReportTranslation(who,source,translated,language){const v=current();if(!v||hash(JSON.stringify(v.b.profiles[who]?.fields))!==hash(JSON.stringify(source.fields)))return;v.b.reportTranslations??={};if(translated)v.b.reportTranslations[who]={signature:hash(JSON.stringify(source.fields)),fields:Object.fromEntries(Object.entries(translated.fields).map(([key,field])=>[key,{value:field.value,evidence:field.evidence}])),language};else if(v.b.reportTranslations[who])v.b.reportTranslations[who].language=language;store.save();},
- updateSettings(patch){if(Object.keys(patch).some(key=>!['mascot','mascotPosition','mascotPositions','mascotLocked','profileId','displayMode','brands'].includes(key)))cancel();if(patch.enabled)outputGuard.install?.();Object.assign(settings(),patch);store.save();ui.refresh();},
+ updateSettings(patch){if(Object.keys(patch).some(key=>!['mascot','mascotPosition','mascotPositions','mascotLocked','profileId','displayMode','outfitStyle','brands'].includes(key)))cancel();if(Object.hasOwn(patch,'enabled')){if(patch.enabled)outputGuard.install?.();else outputGuard.remove();}Object.assign(settings(),patch);store.save();ui.refresh();},
  saveProfiles(profiles){cancel();const v=current();if(!v)return;v.b.profiles=profiles;for(const who of ['character','persona'])if(v.b.reportTranslations?.[who]?.signature!==hash(JSON.stringify(profiles[who]?.fields)))delete v.b.reportTranslations?.[who];store.save();ui.refresh();},
  promote(){const v=current();if(!v)return;store.character(v.i.id).profiles=clone(v.b.profiles);store.character(v.i.id).personaKey=v.b.personaKey;store.save();},
  saveOutfit(people){cancel();const v=current();if(!v)return;saveManualOutfit(v.b,people,host.messages(),v.i.chat,1,{compactConfirmed:true});store.save();ui.refresh();},
  async testConnection(profileId=settings().profileId){return host.request(profileId,'Return only {"ok":true}.',{},new AbortController().signal,'test').then(x=>{if(x.ok!==true)throw Error('연결 확인 응답이 잘못되었습니다.');});},
  remove(kind,bid){cancel();const i=host.identity();if(kind==='all'){store.deleteAll();outputGuard.remove();}else if(i){if(kind==='chat')store.resetChat(i.id,i.chat);if(kind==='branch')store.deleteBranch(i.id,bid||current()?.bid);if(kind==='character')store.deleteCharacter(i.id);}ui.refresh();},
 });
-messageView=createMessageOutfits({base:new URL('.',import.meta.url),context:getContext,state,read:()=>readCurrent(),open:()=>ui.open(),error:error=>ui.error(error),saveView(message,prefix,patch){
+messageView=createMessageOutfits({base:new URL('.',import.meta.url),context:getContext,state,isInlineActive:()=>settings().enabled&&settings().displayMode==='inline',read:()=>readCurrent(),open:()=>ui.open(),error:error=>ui.error(error),saveView(message,prefix,patch){
  const v=current();if(!v)return;const saved=savedDisplay(v.b,v.i.chat,message,prefix);if(!saved)return;
  if(typeof patch.folded==='boolean')saved.record.folded=patch.folded;
  if(['character','persona'].includes(patch.tab))saved.record.tab=patch.tab;
@@ -261,11 +261,12 @@ const schedule=()=>{
  clearTimeout(timer);timer=setTimeout(()=>{timer=null;if(generating||analysisController){deferredRead=true;return;}const force=deferredForce;deferredRead=false;deferredForce=false;read(undefined,force).catch(e=>{if(e.name!=='AbortError')ui.error(e);});},300);
 };
 if(eventTypes.GENERATION_STARTED)eventSource.on(eventTypes.GENERATION_STARTED,(type,_options,dryRun)=>{
- if(dryRun||['quiet','impersonate'].includes(type))return;generationStopped=false;generating=true;if(runningRead){stopReader();deferredRead=true;}if(timer)deferredRead=true;clearTimeout(timer);timer=null;
+ if(dryRun||['quiet','impersonate'].includes(type))return;generationStopped=false;generating=true;if(!settings().enabled)return;if(runningRead){stopReader();deferredRead=true;}if(timer)deferredRead=true;clearTimeout(timer);timer=null;
 });
 function stopReader(){runningRead?.trace?.finish('cancelled','판독 취소 · 채팅/생성 변경');engine.cancel();readId++;runningRead=null;pending=false;prepared=null;clearTimeout(timer);timer=null;ui.toast(false);}
 // Structural edits invalidate reply links, preserve the latest baseline and cancel old work.
 function changedChat(){
+ if(!settings().enabled)return;
  const v=current();if(!v)return;
  const key=prefixKeys(host.messages()).at(-1)||'root';
  const trusted=trustedTimeline(v.b,host.messages(),v.i.chat);
@@ -275,14 +276,15 @@ function changedChat(){
 }
 for(const key of ['MESSAGE_SWIPED','MESSAGE_EDITED','MESSAGE_UPDATED','MESSAGE_DELETED','MESSAGE_SWIPE_DELETED'])if(eventTypes[key])eventSource.on(eventTypes[key],()=>{changedChat();});
 if(eventTypes.MESSAGE_RECEIVED)eventSource.on(eventTypes.MESSAGE_RECEIVED,async()=>{
- const identity=host.identity();await sanitizeSavedOutputs(getContext);if(!sameIdentity(identity))return;
+ if(!settings().enabled)return;
+ const identity=host.identity();await sanitizeSavedOutputs(getContext,{onlyInternal:true});if(!sameIdentity(identity))return;
  changedChat();if(generationStopped)return;if(!generating)schedule();else deferredRead=true;
 });
-if(eventTypes.GENERATION_ENDED)eventSource.on(eventTypes.GENERATION_ENDED,()=>{generating=false;changedChat();if(!generationStopped)schedule();});
-if(eventTypes.GENERATION_STOPPED)eventSource.on(eventTypes.GENERATION_STOPPED,()=>{generationStopped=true;generating=false;stopReader();deferredRead=false;deferredForce=false;changedChat();});
-if(eventTypes.CHAT_CHANGED)eventSource.on(eventTypes.CHAT_CHANGED,()=>{generationStopped=false;generating=false;cancel();restoreActive();ui.refresh();});
+if(eventTypes.GENERATION_ENDED)eventSource.on(eventTypes.GENERATION_ENDED,()=>{generating=false;if(!settings().enabled)return;changedChat();if(!generationStopped)schedule();});
+if(eventTypes.GENERATION_STOPPED)eventSource.on(eventTypes.GENERATION_STOPPED,()=>{generationStopped=true;generating=false;if(!settings().enabled)return;stopReader();deferredRead=false;deferredForce=false;changedChat();});
+if(eventTypes.CHAT_CHANGED)eventSource.on(eventTypes.CHAT_CHANGED,()=>{generationStopped=false;generating=false;cancel();if(settings().enabled)restoreActive();ui.refresh();});
 if(eventTypes.CHAT_DELETED)eventSource.on(eventTypes.CHAT_DELETED,name=>{cancel();const i=host.identity();if(i)store.deleteChat(i.id,String(name).replace(/\.jsonl$/,''));ui.refresh();});
-if(eventTypes.CHAT_RENAMED)eventSource.on(eventTypes.CHAT_RENAMED,data=>{cancel();const id=String(data.avatarId||host.identity()?.id||'');const c=store.character(id);if(c){const old=String(data.oldFileName||'').replace(/\.jsonl$/,'');const fresh=String(data.newFileName||'').replace(/\.jsonl$/,'');for(const b of Object.values(c.branches)){b.links=b.links.map(x=>x===old?fresh:x);if(Object.hasOwn(b.currentByChat||{},old)){b.currentByChat[fresh]=b.currentByChat[old];delete b.currentByChat[old];}if(b.display?.heads?.[old]){b.display.heads[fresh]=b.display.heads[old];delete b.display.heads[old];}if(b.display?.chats?.[old]){b.display.chats[fresh]=b.display.chats[old];delete b.display.chats[old];}}store.save();}ui.refresh();});
+if(eventTypes.CHAT_RENAMED)eventSource.on(eventTypes.CHAT_RENAMED,data=>{cancel();const id=String(data?.avatarId||host.identity()?.id||'');const c=store.character(id);if(c){const old=String(data?.oldFileName||'').replace(/\.jsonl$/,'');const fresh=String(data?.newFileName||'').replace(/\.jsonl$/,'');for(const b of Object.values(c.branches)){b.links=b.links.map(x=>x===old?fresh:x);if(Object.hasOwn(b.currentByChat||{},old)){b.currentByChat[fresh]=b.currentByChat[old];delete b.currentByChat[old];}if(b.display?.heads?.[old]){b.display.heads[fresh]=b.display.heads[old];delete b.display.heads[old];}if(b.display?.chats?.[old]){b.display.chats[fresh]=b.display.chats[old];delete b.display.chats[old];}}store.save();}ui.refresh();});
 // Remote updates can be ahead of the local ST chat. Viewing them must not prune or rewrite the remote timeline.
 storage.onChange=()=>{cancel();store.invalidate();store.data=store.load();restoreActive(false);if(settings().enabled)outputGuard.install?.();else outputGuard.remove();ui.remoteRefresh();};
 storage.onStatus=()=>ui.storageStatus();
@@ -295,7 +297,7 @@ setInterval(syncFromServer,15000);
 window.addEventListener('beforeunload',event=>{if(storage.job||storage.pending!==undefined){event.preventDefault();event.returnValue='';}});
 // Hide/unhide has no dedicated event in some ST versions. Compare actual context on the next generation.
 const chatElement=document.querySelector('#chat');
-if(chatElement)new MutationObserver(changes=>{if(changes.some(c=>c.type==='attributes'))changedChat();}).observe(chatElement,{subtree:true,attributes:true,attributeFilter:['is_system','is_hidden']});
+if(chatElement)new MutationObserver(changes=>{if(settings().enabled&&changes.some(c=>c.type==='attributes'))changedChat();}).observe(chatElement,{subtree:true,attributes:true,attributeFilter:['is_system','is_hidden']});
 restoreActive();
 ui.mount();
 messageView.mount();

@@ -101,7 +101,11 @@ export class ServerStorage {
    if(this.remote?.data===null)this.clearLegacy();
    const old=this.legacy?.getItem(KEY);this.legacyAvailable=!!old;
    if((this.remote?.format===1&&this.value!==null)||(!this.remote&&old)){
-    const importing=!this.remote;if(importing)this.value=validate(JSON.parse(old));this.setItem(KEY,JSON.stringify(this.value));await this.flush();if(importing)this.clearLegacy();
+    const importing=!this.remote;
+    if(importing){
+     let parsed;try{parsed=validate(JSON.parse(old));}catch(error){this.logs?.error(error,{stage:'storage-legacy'});this.legacyAvailable=false;parsed=undefined;}
+     if(parsed!==undefined){this.value=parsed;this.setItem(KEY,JSON.stringify(this.value));await this.flush();this.clearLegacy();}
+    }else{this.setItem(KEY,JSON.stringify(this.value));await this.flush();}
    }
    this.error=null;this.notify('서버 저장됨');return this;
   }catch(error){this.error=error;this.ready=false;this.logs?.error(error,{stage:'storage-init'});this.notify('서버 연결 실패 · 다시 연결하세요');return this;}

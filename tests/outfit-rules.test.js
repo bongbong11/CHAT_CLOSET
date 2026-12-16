@@ -722,3 +722,29 @@ test('같은 카테고리의 여러 생성품도 요청 ID에 연결된 착용 �
  const engine=new Engine(store,async()=>({changes:{character:{actions:[{op:'wear',category:'상의',name:'linen shirt',wearing:'rolled sleeves',layer:true},{op:'wear',category:'상의',name:'cotton tee',wearing:'loose hem',layer:true}]}}}),async request=>({newItems:{character:request.missing.map((n,i)=>({requestId:n.requestId,id:n.requestId,category:'상의',name:i===0?'cotton tee':'linen shirt',brand:'Maker',labelKo:'상의',brandKo:'제작자'}))}}));
  await engine.read('c',bid,[message(1)]);const items=store.branch('c',bid).current.people.character.items;assert.equal(items.length,2);assert.equal(items.find(i=>i.name==='cotton tee').wearing,'rolled sleeves');assert.equal(items.find(i=>i.name==='linen shirt').wearing,'loose hem');
 });
+
+test('스토리 기반 자연 환복은 최근 착장을 피해 로테이션하고 외출 소품을 자동 코디한다',()=>{
+ const stock=[
+  {id:'top1',category:'상의',name:'white shirt',color:'white',brand:'Maker',available:true,traits:{use:['casual','work'],climate:['mild'],fit:[]}},
+  {id:'top2',category:'상의',name:'navy knit',color:'navy',brand:'Maker',available:true,traits:{use:['casual','work'],climate:['mild'],fit:[]}},
+  {id:'bot1',category:'하의',name:'beige trousers',color:'beige',brand:'Maker',available:true,traits:{use:['casual','work'],climate:['mild'],fit:[]}},
+  {id:'bot2',category:'하의',name:'charcoal slacks',color:'charcoal',brand:'Maker',available:true,traits:{use:['casual','work'],climate:['mild'],fit:[]}},
+  {id:'shoe1',category:'신발',name:'white sneakers',color:'white',brand:'Maker',available:true,traits:{use:['casual','work'],climate:['mild'],fit:['flat']}},
+  {id:'shoe2',category:'신발',name:'brown loafers',color:'brown',brand:'Maker',available:true,traits:{use:['casual','work'],climate:['mild'],fit:['flat']}},
+  {id:'acc1',category:'소품',name:'silver necklace',color:'silver',brand:'Maker',available:true,traits:{use:['casual','work'],climate:['mild'],fit:[]}},
+  {id:'acc2',category:'소품',name:'leather tote bag',color:'brown',brand:'Maker',available:true,traits:{use:['casual','work'],climate:['mild'],fit:[]}},
+ ];
+ const baseline=emptyState();
+ baseline.people.character.context={location:'home',space:'private',phase:'resting',conditions:[],needs:[],season:'spring',temperature:18,weather:'mild',purpose:'casual',exception:''};
+ baseline.people.character.items=[stock[0],stock[2],stock[4]];
+ baseline.people.character.outfitStatus='known';
+ const facts=validateSceneFacts({changes:{character:{context:{location:'outside',space:'public',phase:'outdoors',purpose:'casual'},transition:true,refreshOutfit:true}}});
+ const natural=resolveOutfit(baseline,facts,{character:stock,persona:[]},{character:{lastDressed:['top1','bot1','shoe1']}},{},{outfitStyle:'natural'});
+ const wornIds=natural.state.people.character.items.map(i=>i.id);
+ assert.ok(wornIds.includes('top2')&&wornIds.includes('bot2')&&wornIds.includes('shoe2'));
+ assert.ok(wornIds.includes('acc1')&&wornIds.includes('acc2'));
+ const conservative=resolveOutfit(baseline,facts,{character:stock,persona:[]},{character:{lastDressed:['top1','bot1','shoe1']}},{},{outfitStyle:'conservative'});
+ const keptIds=conservative.state.people.character.items.map(i=>i.id);
+ assert.ok(keptIds.includes('top1')&&keptIds.includes('bot1')&&keptIds.includes('shoe1'));
+ assert.ok(!keptIds.includes('acc1'));
+});

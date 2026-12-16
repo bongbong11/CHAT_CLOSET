@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {wardrobeLevels,wardrobeTargets,wardrobeDeficits,ownedItems,composeWardrobe,replaceWardrobeCategory,requireKoreanLabels,mergeWardrobe,missingLabels,completeLabels,applyLabels} from '../wardrobe.js';
+import {wardrobeLevels,wardrobeTargets,wardrobeDeficits,ownedItems,composeWardrobe,replaceWardrobeCategory,requireKoreanLabels,mergeWardrobe,missingLabels,completeLabels,applyLabels,detectGenre,categoryLabel,wardrobeTabsFor,itemTraits,underwearSlot,matchingGroup} from '../wardrobe.js';
 import {Store,KEY,emptyState,Engine,memoryFromStates,updateOutfitMemory,outfitInjection,normalizeProfile,validateState,itemUiLabel,itemUiBrand} from '../core.js';
 import {needsOutfitRead} from '../scene-gate.js';
 import {SCENE,ANALYSIS,WARDROBE_FILL} from '../prompts.js';
@@ -98,7 +98,25 @@ test('옷장 재생성은 구버전 착용 옷의 표시만 보완하고 영어 
 });
 test('잘못된 보완 표시명은 저장하지 않으며 이미 유효한 표시명은 모델이 바꾸지 못함',()=>{
  const old={...shirt,labelKo:'원래 셔츠',brandKo:''};const original=structuredClone(old);
- const result=completeLabels([old],[{id:'shirt',labelKo:'바뀐 셔츠',brandKo:'UNIQLO'}]);
- assert.deepEqual(old,original);assert.equal(result[0].labelKo,'원래 셔츠');assert.equal(missingLabels(result).length,1);assert.throws(()=>requireKoreanLabels(result),/한글 표시명/);
+ const result=completeLabels([old],[{id:'shirt',labelKo:'바뀐 셔츠',brandKo:'unknown'}]);
+ assert.deepEqual(old,original);assert.equal(result[0].labelKo,'원래 셔츠');assert.equal(result[0].brandKo,'');assert.equal(missingLabels(result).length,1);assert.throws(()=>requireKoreanLabels(result),/한글 표시명/);
  assert.equal(missingLabels([{...old,brandKo:'유니클로',labelKo:'English 셔츠'}]).length,1);
+ assert.equal(missingLabels([{...old,labelKo:'흰색 V넥 니트',brandKo:'H&M'}]).length,0);
+ assert.doesNotThrow(()=>requireKoreanLabels([{...old,labelKo:'검정 A라인 치마',brandKo:'ZARA'}]));
+});
+
+test('세계관에 따라 카테고리 표시명과 비현대 의상 인식이 자동으로 전환된다',()=>{
+ const hanbok={fields:{'세계관':{value:'Joseon Dynasty historical romance'}}};
+ const fantasy={fields:{'세계관':{value:'Medieval fantasy kingdom'}}};
+ const scifi={fields:{'세계관':{value:'Cyberpunk sci-fi metropolis'}}};
+ const modern={fields:{'세계관':{value:'Contemporary Seoul'}}};
+ assert.equal(detectGenre(hanbok),'hanbok');assert.equal(categoryLabel('겉옷',hanbok),'두루마기·겉옷');assert.equal(wardrobeTabsFor(hanbok).find(t=>t.id==='accessory').label,'노리개·장신구');
+ assert.equal(detectGenre(fantasy),'fantasy');assert.equal(categoryLabel('겉옷',fantasy),'망토·겉옷');assert.equal(categoryLabel('소품',fantasy),'장신구·장비');
+ assert.equal(detectGenre(scifi),'scifi');assert.equal(categoryLabel('속옷',scifi),'이너웨어');
+ assert.equal(detectGenre(modern),'modern');assert.equal(categoryLabel('상의',modern),'상의');
+ assert.equal(itemTraits({category:'상의',name:'silk kimono'}).coverage,'full');
+ assert.equal(itemTraits({category:'상의',name:'combat bodysuit'}).coverage,'full');
+ assert.equal(underwearSlot({category:'속옷',name:'cotton beoseon'}),'socks');
+ assert.equal(matchingGroup({category:'소품',name:'jade hairpin'}),'jewelry');
+ assert.equal(matchingGroup({category:'소품',name:'leather scabbard'}),'utility');
 });

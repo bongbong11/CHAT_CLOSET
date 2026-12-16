@@ -67,10 +67,10 @@ const aliases={
  exception:{none:'',no_exception:'',nude:'undressed',naked:'undressed'},
  category:{top:'상의',tops:'상의',shirt:'상의',bottom:'하의',bottoms:'하의',pants:'하의',underwear:'속옷',footwear:'신발',shoes:'신발',shoe:'신발',outerwear:'겉옷',coat:'겉옷',accessory:'소품',accessories:'소품',props:'소품'},
  op:{put_on:'wear',wears:'wear',putting_on:'wear',take_off:'remove',took_off:'remove',removed:'remove',remove_clothing:'remove',roll_up:'adjust',adjusted:'adjust',undress:'nude',undressed:'nude',naked:'nude',fully_nude:'nude'},
- key:{physical_conditions:'conditions',resolved_conditions:'resolvedConditions',resolved_needs:'resolvedNeeds',physical_state:'conditions',clothing_needs:'needs',clothing_constraints:'needs',temp:'temperature',location_type:'location',activity_phase:'phase',operation:'op',action:'op',type:'op',garment:'name',item_name:'name',wearing_state:'wearing',wearing_ko:'wearingKo',sceneko:'sceneKo',scene_ko:'sceneKo'},
+ key:{physical_conditions:'conditions',resolved_conditions:'resolvedConditions',resolved_needs:'resolvedNeeds',physical_state:'conditions',clothing_needs:'needs',clothing_constraints:'needs',temp:'temperature',location_type:'location',activity_phase:'phase',operation:'op',action:'op',type:'op',garment:'name',item_name:'name',wearing_state:'wearing',wearing_ko:'wearingKo',sceneko:'sceneKo',scene_ko:'sceneKo',refresh_outfit:'refreshOutfit',change_outfit:'refreshOutfit',new_outfit:'refreshOutfit'},
 };
 const bool=value=>typeof value==='boolean'?value:['true','yes','1'].includes(word(String(value)))?true:['false','no','0'].includes(word(String(value)))?false:undefined;
-function canonicalObject(value){return object(value)?Object.fromEntries(Object.entries(value).map(([key,v])=>[aliases.key[word(key)]||[...Object.keys(VALUES),'changes','people','characters','context','state','actions','events','transition','review','needed','observed','category','op','name','color','brand','wearing','wearingKo','layer','scene','sceneKo','time','place','activity','reason','reasoning','confidence','noChange','status','result','data','conditions','needs','resolvedConditions','resolvedNeeds','temperature'].find(v=>word(v)===word(key))||key,v])):{};}
+function canonicalObject(value){return object(value)?Object.fromEntries(Object.entries(value).map(([key,v])=>[aliases.key[word(key)]||[...Object.keys(VALUES),'changes','people','characters','context','state','actions','events','transition','refreshOutfit','review','needed','observed','category','op','name','color','brand','wearing','wearingKo','layer','scene','sceneKo','time','place','activity','reason','reasoning','confidence','noChange','status','result','data','conditions','needs','resolvedConditions','resolvedNeeds','temperature'].find(v=>word(v)===word(key))||key,v])):{};}
 export function normalizeSceneResponse(raw,{names={},intervention=false}={}){
  const facts={changes:{}},adjustments=[],unresolved=[];
  const note=(path,input,output)=>{if(JSON.stringify(input)!==JSON.stringify(output))adjustments.push({path,input,output});};
@@ -140,6 +140,7 @@ export function normalizeSceneResponse(raw,{names={},intervention=false}={}){
    }
   }
   if(change.transition!=null){const result=bool(change.transition);if(result!==undefined){next.transition=result;note(who+'.transition',change.transition,result);}else unknown(who+'.transition',change.transition);}
+  if(change.refreshOutfit!=null){const result=bool(change.refreshOutfit);if(result!==undefined){next.refreshOutfit=result;note(who+'.refreshOutfit',change.refreshOutfit,result);}else unknown(who+'.refreshOutfit',change.refreshOutfit);}
   const source=change.actions??change.events;
   if(source!=null){
    const list=Array.isArray(source)?source:object(source)?[source]:[];
@@ -186,7 +187,7 @@ export function normalizeSceneResponse(raw,{names={},intervention=false}={}){
    }
   }
   if(change.items||change.outfit)unknown(who+'.items',change.items||change.outfit,'inventory needs interpretation');
-  if(Object.keys(next.context).length||next.actions.length||next.transition!==undefined||next.review||next.observed?.length)facts.changes[who]=next;
+  if(Object.keys(next.context).length||next.actions.length||next.transition!==undefined||next.refreshOutfit!==undefined||next.review||next.observed?.length)facts.changes[who]=next;
  }
  for(const field of ['sceneKo','scene'])if(object(root[field])){const values=environmentValues(canonicalObject(root[field]));if(Object.keys(values).length)facts.environment={...facts.environment,...values};}
  for(const field of ['scene','sceneKo']){
@@ -300,8 +301,8 @@ export function matchesGeneratedRequest(item,request){
  return item.category===request.category&&(group==='accessory'||actual===group||item.category==='소품'&&actual==='accessory');
 }
 const requestKey=request=>JSON.stringify([request.who,request.category,request.reason,request.slot||'',request.name||'',request.color||'',request.brand||'',request.requirements||{}]);
-function score(item,context,preferred){
- const traits=itemTraits(item);let value=preferred.includes(item.id)?12:0;
+function score(item,context,preferred,{rotate=false,wornIds=new Set()}={}){
+ const traits=itemTraits(item);let value=rotate?(wornIds.has(item.id)?-14:preferred.includes(item.id)?-8:0):(preferred.includes(item.id)?12:0);
  if(context.purpose!=='unknown'&&traits.use.includes(context.purpose))value+=6;
  if(context.location==='home'&&context.phase==='resting'){if(traits.use.includes('home'))value+=6;else if(traits.use.includes('casual'))value+=3;}
  if(context.phase==='working'&&traits.use.includes('work'))value+=6;
@@ -331,8 +332,8 @@ export function resolveOutfit(baseline,facts,wardrobes,memory={},policies={},opt
   const owned=(wardrobes[who]||[]).filter(item=>item.available!==false),protectedIds=new Set(),blocked=new Set();
   person.origins=Object.fromEntries(Object.entries(person.origins||{}).filter(([id])=>person.items.some(item=>item.id===id)));
   const decision=(action,data={})=>decisions.push({who,action,...data});
-  const preferred=[...(memory[who]?.beforeUndress||[]),...(memory[who]?.lastDressed||[])];
-  const choose=(category,predicate=()=>true)=>owned.filter(item=>item.category===category&&!blocked.has(item.id)&&!itemTraits(item).temporary&&!unsuitable(item,context)&&predicate(item)).sort((a,b)=>score(b,context,preferred)-score(a,context,preferred)||a.id.localeCompare(b.id))[0];
+  const preferred=[...(memory[who]?.beforeUndress||[]),...(memory[who]?.lastDressed||[])],initialWornIds=new Set(person.items.map(i=>i.id));
+  const choose=(category,predicate=()=>true,opts={})=>owned.filter(item=>item.category===category&&!blocked.has(item.id)&&!itemTraits(item).temporary&&!unsuitable(item,context)&&predicate(item)).sort((a,b)=>score(b,context,preferred,{...opts,wornIds:initialWornIds})-score(a,context,preferred,{...opts,wornIds:initialWornIds})||a.id.localeCompare(b.id))[0];
   const need=(category,reason,extra={})=>{
    const level=extra.level||1,{level:_,...details}=extra;
    if(reason!=='explicit'&&(policy==='off'||({low:1,medium:2,high:3}[policy]||2)<level)){if(!person.items.length&&person.outfitStatus==='unknown')person.outfitNote='generation_disabled';decision('generation_skipped',{category,reason,policy,requirements:details.requirements});return;}
@@ -394,7 +395,39 @@ export function resolveOutfit(baseline,facts,wardrobes,memory={},policies={},opt
   if(bootstrap)decision('bootstrap',{reason:'unknown_outfit',location:context.location,phase:context.phase});
   const assessment=matchKey(person,policy,exceptions,owned);
   if(change.review)decision('review',{needed:change.review.needed,reason:change.review.reason||'',observations:observations.length,actions:change.actions?.length||0,contextChanged:relevant});
-  if(!relevant&&!change.transition&&!sceneTransition&&change.review?.needed!==true&&person.matchKey===assessment){decision('kept',{reason:'already_checked'});continue;}
+  const naturalStyle=options.outfitStyle!=='conservative';
+  const shouldRefresh=naturalStyle&&change.refreshOutfit===true;
+  if(!relevant&&!change.transition&&!sceneTransition&&!shouldRefresh&&change.review?.needed!==true&&person.matchKey===assessment){decision('kept',{reason:'already_checked'});continue;}
+  if(shouldRefresh){
+   const relaxHome=context.location==='home'&&context.phase==='resting';
+   const fullNow=()=>person.items.some(item=>itemTraits(item).coverage==='full'&&(!itemTraits(item).temporary||protectedIds.has(item.id)));
+   if(relaxHome){
+    person.items=person.items.filter(item=>protectedIds.has(item.id)||!['신발','겉옷'].includes(item.category)&&!(item.category==='소품'&&matchingGroup(item)==='utility'));
+   }
+   for(const category of relaxHome?['상의','하의']:['상의','하의','신발']){
+    if(category==='신발'&&(!publicPlace||context.exception==='barefoot'))continue;
+    if(blocked.has(category)||exceptions[categoryKeys[category]])continue;
+    if(person.items.some(item=>item.category===category&&protectedIds.has(item.id)))continue;
+    if(category==='하의'&&fullNow())continue;
+    const candidate=choose(category,()=>true,{rotate:true});
+    if(candidate){
+     wear(candidate);person.origins[candidate.id]='automatic';
+     if(category==='상의'&&itemTraits(candidate).coverage==='full')person.items=person.items.filter(item=>item.category!=='하의'||protectedIds.has(item.id));
+    }
+   }
+   if(!relaxHome&&!blocked.has('소품')&&!exceptions.accessory&&(publicPlace||['outdoors','working','formal'].includes(context.phase))){
+    person.items=person.items.filter(item=>item.category!=='소품'||protectedIds.has(item.id));
+    const usedGroups=new Set(person.items.filter(i=>i.category==='소품').map(matchingGroup));
+    const usedSlots=new Set(person.items.filter(i=>i.category==='소품').map(slot));
+    for(const group of ['jewelry','utility','accessory']){
+     if(person.items.filter(i=>i.category==='소품').length>=2)break;
+     if(usedGroups.has(group))continue;
+     const candidate=choose('소품',item=>matchingGroup(item)===group&&!usedSlots.has(slot(item)),{rotate:true});
+     if(candidate){wear(candidate,{layer:true});person.origins[candidate.id]='automatic';usedGroups.add(group);usedSlots.add(slot(candidate));}
+    }
+   }
+   decision('refreshed',{reason:'story_outfit_refresh',relaxHome});
+  }
   for(const {category,slot:requiredSlot,...requirements} of context.activity?.requirements||[]){
    if(exceptions[categoryKeys[category]]||blocked.has(category)||category==='신발'&&context.exception==='barefoot')continue;
    const request={category,slot:requiredSlot,requirements};

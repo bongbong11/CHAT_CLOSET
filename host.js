@@ -9,7 +9,7 @@ const SCENE_RECOVERY=`Recover explicit clothing-relevant scene facts from a malf
 
 Return {"changes":{}} only for an explicit no-change result. A missing, truncated, or empty reply is not evidence of no change. Otherwise return recovered fields in {"changes":{"character":{},"persona":{}},"scene":{},"sceneKo":{}} and omit unaffected parts. Preserve context.activity with name and stage (preparing|ongoing|completed), or explicit null, only when present.
 
-context may contain location(home|outside|work|school|hospital|other), space(private|public), phase(resting|washing|after_washing|sleeping|preparing|outdoors|working|formal|care), conditions, needs, resolvedConditions, resolvedNeeds, season, numeric Celsius temperature, weather, purpose, and exception(barefoot|undressed|keep or empty). conditions/needs are new facts; resolved values must copy exact saved wording present in the reply. actions preserve actual order and use op(wear|remove|adjust|nude), category(top|bottom|underwear|footwear|outerwear|accessory), name, color, brand, wearing, wearingKo, and layer. Preserve optional review(needed boolean, short English reason) and observed(partial currently worn garments using the garment fields without op) only when already present. Do not invent them or turn an observation into a dressing event. Canonical facts are English; only sceneKo and wearingKo may be Korean. If no fact can be recovered, return {"unresolved":true}. No inventory, reasoning beyond review.reason, activity outside context, or story.`;
+context may contain location(home|outside|work|school|hospital|other), space(private|public), phase(resting|washing|after_washing|sleeping|preparing|outdoors|working|formal|care), conditions, needs, resolvedConditions, resolvedNeeds, season, numeric Celsius temperature, weather, purpose, and exception(barefoot|undressed|keep or empty). conditions/needs are new facts; resolved values must copy exact saved wording present in the reply. actions preserve actual order and use op(wear|remove|adjust|nude), category(top|bottom|underwear|footwear|outerwear|accessory), name, color, brand, wearing, wearingKo, and layer. Preserve optional review(needed boolean, short English reason), refreshOutfit(boolean), and observed(partial currently worn garments using the garment fields without op) only when already present. Do not invent them or turn an observation into a dressing event. Canonical facts are English; only sceneKo and wearingKo may be Korean. If no fact can be recovered, return {"unresolved":true}. No inventory, reasoning beyond review.reason, activity outside context, or story.`;
 function connectionFailure(error){
  const parts=[];let current=error,explicit;
  for(let i=0;current&&i<6;i++,current=current.cause){parts.push(String(current.message||current));if([401,403,404,429,500,502,503,504].includes(Number(current.status||current.code)))explicit=String(current.status||current.code);}
@@ -111,7 +111,7 @@ export function createHost(context,service,worldInfo,diagnostics={}){
   const ctl=new AbortController(),cancel=()=>ctl.abort();signal?.addEventListener('abort',cancel,{once:true});let timer;
   try{
    const work=service.sendRequest(profileId,messages,maxTokens,{signal:ctl.signal,stream:false,extractData:false,includePreset:false,includeInstruct:false});
-   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{ctl.abort();reject(Error('연결 모델 응답 시간이 초과되었습니다.'));},90000);ctl.signal.addEventListener('abort',()=>reject(abortError()),{once:true});});
+   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{reject(Error('연결 모델 응답 시간이 초과되었습니다.'));ctl.abort();},90000);ctl.signal.addEventListener('abort',()=>reject(abortError()),{once:true});});
    return await Promise.race([work,timeout]);
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
  }
@@ -124,7 +124,7 @@ export function createHost(context,service,worldInfo,diagnostics={}){
   try{
    if(!profileId)throw Error('설정에서 연결 프로필을 선택하세요.');
    for(let attempt=0;attempt<2;attempt++){
-    trace?.event('request',attempt?'내용 복구 요청':'연결모델 요청',{task,attempt:attempt+1,profileId,model:service.getProfile(profileId)?.model,maxTokens,...(data.targets?{targets:Object.keys(data.targets)}:{messages})});
+    trace?.event('request',attempt?'내용 복구 요청':'연결모델 요청',{task,attempt:attempt+1,profileId,model:service.getProfile(profileId)?.model,maxTokens,...(data.targets&&!Array.isArray(data.targets)?{targets:Object.keys(data.targets)}:{messages})});
     try{
      const response=await send(profileId,messages,maxTokens,signal);if(signal?.aborted)throw abortError();
      const received=responseData(response);raw=received.raw;

@@ -166,3 +166,34 @@ test('장면 복구도 관찰·검토 계약을 보존하고 사실이나 환복
  const result=await createHost(()=>({}),service,{}).request('p',SCENE,{},new AbortController().signal,'scene');assert.equal(sent.length,2);assert.match(sent[1][0].content,/Preserve optional review/);assert.match(sent[1][0].content,/without op/);assert.equal(result.facts.changes.character.observed[0].category,'하의');assert.equal(result.facts.changes.character.review.needed,true);assert.deepEqual(result.facts.changes.character.actions,[]);
  assert.match(SCENE,/Returning home does not establish a change into homewear/);assert.match(SCENE,/origin/);assert.match(SCENE,/Omitted items are not removed/);
 });
+
+test('요청 90초 타임아웃은 AbortError가 아닌 타임아웃 오류를 반환한다',async(t)=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const service={getProfile:()=>({}),validateProfile(){},sendRequest:()=>new Promise(()=>{})};
+ const pending=createHost(()=>({}),service,{}).request('p','SYS',{},new AbortController().signal,'test');
+ t.mock.timers.tick(90000);
+ await assert.rejects(pending,error=>error.name!=='AbortError'&&/시간이 초과/.test(error.message));
+});
+
+test('내부 태그가 없는 일반 답변의 빈 코드블록은 보존하고 비활성 시 출력 차단이 개입하지 않는다',async()=>{
+ assert.equal(stripOutfitBlocks('일반 답변\n```text\n```'),'일반 답변\n```text\n```');
+ let saves=0;const c={chat:[{is_user:false,mes:'일반 답변\n```\n```',swipes:['```\n```']}],saveChat:async()=>saves++};
+ await sanitizeSavedOutputs(()=>c);assert.equal(saves,0);assert.equal(c.chat[0].mes,'일반 답변\n```\n```');
+ await sanitizeSavedOutputs(()=>({}));
+ let enabled=false,hook;installOutputGuard(()=>({messageFormatter:{stage:{BEFORE_REGEX:'before'},addHook:f=>hook=f}}),{isEnabled:()=>enabled});
+ assert.equal(hook('<kikki_outfit>x</kikki_outfit>',{isUser:false}),'<kikki_outfit>x</kikki_outfit>');
+ enabled=true;assert.equal(hook('<kikki_outfit>x</kikki_outfit>',{isUser:false}),'');
+ const legacyCtx={extensionSettings:{regex:[],disabledExtensions:[]},saveSettingsDebounced(){}};
+ const legacyGuard=installOutputGuard(()=>legacyCtx,{isEnabled:()=>false});
+ assert.equal(legacyCtx.extensionSettings.regex.length,0);
+ legacyGuard.install();assert.equal(legacyCtx.extensionSettings.regex.length,2);
+ legacyGuard.remove();assert.equal(legacyCtx.extensionSettings.regex.length,0);
+});
+
+test('배열 targets 분석 요청은 진단 로그에 배열 인덱스 대신 요청 메시지를 남긴다',async()=>{
+ const logs=new DiagnosticLog({console:null});
+ const service={getProfile:()=>({model:'m'}),validateProfile(){},async sendRequest(){return {content:'{"ok":true}'};}};
+ await createHost(()=>({}),service,{},{logs}).request('p','SYS',{targets:['character']},new AbortController().signal,'analysis');
+ const req=logs.list()[0].events.find(e=>e.stage==='request');
+ assert.ok(Array.isArray(req.data.messages));assert.equal(req.data.targets,undefined);
+});

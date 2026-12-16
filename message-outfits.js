@@ -1,5 +1,6 @@
 import {CATEGORIES,outfitEmptyLabel,visibleMessages,prefixKeys,savedDisplay,displayKey,itemUiLabel,itemUiBrand,koreanDisplay,hash} from './core.js';
 import {WEATHER_LABELS} from './scene-gate.js';
+import {categoryLabel,detectGenre} from './wardrobe.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PEOPLE=['character','persona'];
@@ -24,9 +25,10 @@ export function collectedHtml(state,names={}){
 export function createMessageOutfits(api){
  const chat=document.querySelector('#chat'),local=new Map();let observer,themeObserver,frame=null,scope='';
  const asset=name=>new URL('assets/'+name,api.base).href;
- function schedule(){if(frame===null)frame=requestAnimationFrame(()=>{frame=null;render();});}
+ function schedule(){if(api.isInlineActive&&!api.isInlineActive()&&!chat?.querySelector('.kc-inline-card'))return;if(frame===null)frame=requestAnimationFrame(()=>{frame=null;render();});}
  function render(){
   if(!chat)return;
+  if(api.isInlineActive&&!api.isInlineActive()){scope='';local.clear();chat.querySelectorAll('.kc-inline-card').forEach(node=>node.remove());return;}
   const state=api.state(),identity=state.identity,currentScope=identity?identity.id+':'+identity.chat+':'+state.bid:'';
   if(currentScope!==scope){scope=currentScope;local.clear();chat.querySelectorAll('.kc-inline-card').forEach(node=>node.remove());}
   if(!state.settings.enabled||state.settings.displayMode!=='inline'||!identity){chat.querySelectorAll('.kc-inline-card').forEach(node=>node.remove());return;}
@@ -46,7 +48,8 @@ export function createMessageOutfits(api){
    const view=saved?.record||local.get(key)||{folded:false};
    const busy=!!(state.pending||state.generating||state.backgroundTask),pending=busy&&index===latest;
    const ink=getComputedStyle(node).color;
-   const signature=hash(JSON.stringify([scope,key,entry.prefix,shown,retained,view.folded,state.settings.brands,identity.name,identity.userName,pending,busy,state.backgroundTask,ink]));
+   const genreKey=PEOPLE.map(who=>detectGenre(state.branch?.profiles?.[who]||state.branch?.profiles?.character)).join(':');
+   const signature=hash(JSON.stringify([scope,key,entry.prefix,shown,retained,view.folded,state.settings.brands,identity.name,identity.userName,pending,busy,state.backgroundTask,ink,genreKey]));
    if(card?.dataset.signature===signature)continue;
    if(!card){card=document.createElement('section');card.className='kc-inline-card';textNode.insertAdjacentElement('afterend',card);}
    card.dataset.signature=signature;card.dataset.viewKey=key;card.setAttribute('aria-label','착장정보');
@@ -54,10 +57,10 @@ export function createMessageOutfits(api){
    const names={character:identity.name||'캐릭터',persona:identity.userName||'페르소나'};
    const bodyId='kc-outfit-'+index;
    const personHtml=who=>{
-    const person=shown?.people[who];
+    const person=shown?.people[who],genreProfile=state.branch?.profiles?.[who]||state.branch?.profiles?.character;
     const content=!person?'<p class="kc-inline-empty">착장 확인 필요 · 현재 옷 보기로 확인할 수 있어요.</p>':person.nude?'<p class="kc-inline-empty">착용 없음</p>':!person.items.length?'<p class="kc-inline-empty">'+escape(outfitEmptyLabel(person))+'</p>':`<dl>${CATEGORIES.map(category=>{
      const items=person.items.filter(item=>item.category===category);if(!items.length)return '';
-     return `<div class="kc-inline-row"><dt>${category}</dt><dd>${items.map(item=>`<span class="kc-inline-item">${escape(itemUiLabel(item))}${state.settings.brands?`<small>${escape(itemUiBrand(item))}</small>`:''}${koreanDisplay(item.wearingKo)?`<em>${escape(item.wearingKo)}</em>`:''}</span>`).join('')}</dd></div>`;
+     return `<div class="kc-inline-row"><dt>${escape(categoryLabel(category,genreProfile))}</dt><dd>${items.map(item=>`<span class="kc-inline-item">${escape(itemUiLabel(item))}${state.settings.brands?`<small>${escape(itemUiBrand(item))}</small>`:''}${koreanDisplay(item.wearingKo)?`<em>${escape(item.wearingKo)}</em>`:''}</span>`).join('')}</dd></div>`;
     }).join('')}</dl>`;
     return `<section class="kc-inline-person" id="${bodyId}-${who}" data-who="${who}"><h4>${escape(names[who])}</h4>${content}</section>`;
    };

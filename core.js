@@ -5,7 +5,7 @@ import {ensureContexts,normalizeSceneResponse,resolveOutfit,sceneRequest,matches
 export const KEY = 'kikki-closet:v1';
 export const CATEGORIES = ['상의','하의','속옷','신발','겉옷','소품'];
 export const PROFILE_FIELDS = ['나이대','직업','생활수준','생활환경','세계관','복식 규칙','배경·복식 문화','브랜드 성향','선택 성향','패션 관심도','스타일','색상','핏·소재','신발·소품','관리 습관','고정 조건'];
-export const DEFAULTS = {enabled:false,profileId:'',fixed:false,wardrobeLevel:'medium',newItems:'medium',brands:true,mascot:true,mascotLocked:false,displayMode:'floating',auto:true,chatTurns:8,displayLimit:1};
+export const DEFAULTS = {enabled:false,profileId:'',fixed:false,wardrobeLevel:'medium',newItems:'medium',outfitStyle:'natural',brands:true,mascot:true,mascotLocked:false,displayMode:'floating',auto:true,chatTurns:8,displayLimit:1};
 export const clone = x => structuredClone(x);
 export const EXTENSION_VERSION='1.6.16';
 const redactString=value=>value.replace(/\bBearer\s+\S+|\bsk-[a-zA-Z0-9_-]{12,}/g,'[redacted]').replace(/((?:api[_-]?key|authorization|password)\s*[:=]\s*["']?)[^\s"',}]+/gi,'$1[redacted]');
@@ -260,9 +260,10 @@ export function outfitEmptyLabel(person){
  return '착장 미확인';
 }
 export function itemBrandLabel(item){return String(item.brand||'').trim()||'Brand pending';}
-export const koreanDisplay=value=>typeof value==='string'&&/[가-힣]/.test(value)&&!/[A-Za-z]/.test(value)?value:'';
+export const koreanDisplay=value=>typeof value==='string'&&/[가-힣]/.test(value)&&!/[A-Za-z]{3,}/.test(value)?value:'';
+export const brandDisplay=value=>{const s=typeof value==='string'?value.trim():'';return s&&s.length<=120&&!missingBrand(s)&&(/[가-힣]/.test(s)||/^[A-Za-z0-9&.'\-\s]+$/.test(s))?s:'';};
 export const itemUiLabel=item=>koreanDisplay(item.labelKo)||(item.category+' · 표시명 준비 전');
-export const itemUiBrand=item=>koreanDisplay(item.brandKo)||'브랜드 표시 준비 전';
+export const itemUiBrand=item=>brandDisplay(item.brandKo)||'브랜드 표시 준비 전';
 export function itemDescription(item,detail=2){
  const name=String(item.name||'').trim(),color=String(item.color||'').trim();
  const base=[detail>=2&&!name.toLowerCase().includes(color.toLowerCase())?color:'',name].filter(Boolean).join(' ');
@@ -386,6 +387,7 @@ export class Store {
    d.settings.chatTurns=Math.max(1,Math.min(50,Math.floor(Number(d.settings.chatTurns))||8));
    d.settings.displayLimit=displayLimit(d.settings.displayLimit);
    if(!['floating','inline'].includes(d.settings.displayMode))d.settings.displayMode='floating';
+   if(!['natural','conservative'].includes(d.settings.outfitStyle))d.settings.outfitStyle='natural';
    d.settings.newItems=newItemPolicy(d.settings.newItems);
    for(const key of ['wardrobeSize','wardrobeLevels','worlds','target','variety','detail'])delete d.settings[key];
    for(const character of Object.values(d.characters))for(const branch of Object.values(character.branches||{})){
@@ -501,7 +503,7 @@ export class Engine {
     this.controller=null;return null;
    }
    trace?.event('environment','짧은 계절·기온·날씨 보완',{explicit:environmentEvidence,model:parsed.facts.environment||{},applied:Object.fromEntries(['character','persona'].map(who=>[who,environmentValues(facts.changes[who]?.context)]))});
-   const matching={newItems:newItemPolicy(this.store.data.settings.newItems),targets:intervention&&Object.keys(intervention)};
+   const matching={newItems:newItemPolicy(this.store.data.settings.newItems),outfitStyle:this.store.data.settings.outfitStyle||'natural',targets:intervention&&Object.keys(intervention)};
    let resolved=resolveOutfit(baseline,facts,wardrobes,memory,b.profiles,matching);
    trace?.event('physical-state','신체 상태 추가·유지·해제',Object.fromEntries(['character','persona'].map(who=>{
     const previous=baseline.people[who].context,next=resolved.state.people[who].context;
@@ -529,7 +531,7 @@ export class Engine {
       const n=candidates.length===1?remaining.indexOf(candidates[0]):-1;
       trace?.event('matching','생성 의상 요청 연결',{who,requestId,requested:requestId?remaining.find(need=>need.requestId===requestId):remaining,returned:{category:item.category,name:item.name,color:item.color,brand:item.brand,traits:item.traits},accepted:n>=0&&item.available},n<0||!item.available?'warn':'info');
       if(n<0||!item.available)throw Error('생성된 의상을 요청과 연결하지 못했습니다. 작업 로그의 의상 매칭을 확인하세요. 기존 착장은 유지됩니다.');const [request]=remaining.splice(n,1);
-      if(!koreanDisplay(item.labelKo)||!koreanDisplay(item.brandKo))throw Error('생성된 의상의 한글 표시명이 누락됐습니다. 기존 데이터는 유지됩니다.');
+      if(!koreanDisplay(item.labelKo)||!brandDisplay(item.brandKo))throw Error('생성된 의상의 한글 표시명이 누락됐습니다. 기존 데이터는 유지됩니다.');
       item.id='scene-'+branchId();added[who].push(item);wardrobes[who].push(item);generatedMatches.push({request,id:item.id});
      }
      if(remaining.length){

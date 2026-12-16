@@ -46,10 +46,10 @@ export function createMessageOutfits(api){
    const shown=index===latest&&state.outfitReady?state.branch.current:saved?.state,retained=!!shown&&(!saved||state.outfitDetached&&index===latest);
    if(!saved&&index!==latest){card?.remove();continue;}
    const view=saved?.record||local.get(key)||{folded:false};
-   const busy=!!(state.pending||state.generating||state.backgroundTask),pending=busy&&index===latest;
+   const busy=!!(state.generating||state.backgroundTask),reading=!!state.pending,pending=(busy||reading)&&index===latest;
    const ink=getComputedStyle(node).color;
    const genreKey=PEOPLE.map(who=>detectGenre(state.branch?.profiles?.[who]||state.branch?.profiles?.character)).join(':');
-   const signature=hash(JSON.stringify([scope,key,entry.prefix,shown,retained,view.folded,state.settings.brands,identity.name,identity.userName,pending,busy,state.backgroundTask,ink,genreKey]));
+   const signature=hash(JSON.stringify([scope,key,entry.prefix,shown,retained,view.folded,state.settings.brands,identity.name,identity.userName,pending,busy,reading,state.backgroundTask,ink,genreKey]));
    if(card?.dataset.signature===signature)continue;
    if(!card){card=document.createElement('section');card.className='kc-inline-card';textNode.insertAdjacentElement('afterend',card);}
    card.dataset.signature=signature;card.dataset.viewKey=key;card.setAttribute('aria-label','착장정보');
@@ -66,7 +66,7 @@ export function createMessageOutfits(api){
    };
    const scene=shown?.sceneKo||{},summary=[scene.place,scene.activity].filter(v=>koreanDisplay(v)).join(' · ');
    const collectedOpen=!!card.querySelector('.kc-collected')?.open;
-   card.innerHTML=`<span class="kc-inline-tape" aria-hidden="true"></span><div class="kc-inline-head"><button type="button" class="kc-inline-toggle" aria-expanded="${!view.folded}" aria-controls="${bodyId}"><img src="${asset(view.folded?'kikki-closed.webp':'kikki-open.webp')}" alt="끼끼"><span>착장정보</span><span class="kc-inline-chevron" aria-hidden="true">${view.folded?'⌄':'⌃'}</span></button><div class="kc-inline-tools"><button type="button" data-kc-action="read" ${busy?'disabled':''}>현재 옷 보기</button><button type="button" data-kc-action="open">의상실 열기</button></div></div><div class="kc-inline-body" id="${bodyId}" ${view.folded?'hidden':''}>${shown?`${retained?'<p class="kc-inline-empty">마지막 확인 착장 · 새 답변 판독 전</p>':''}<div class="kc-inline-people">${PEOPLE.map(personHtml).join('')}</div>${summary?`<footer>${escape(summary)}</footer>`:''}`:`<p class="kc-inline-empty" role="status">${pending?'착장을 확인하고 있어요.':'착장 확인 필요 · 현재 옷 보기로 확인할 수 있어요.'}</p>`}</div>`;
+   card.innerHTML=`<span class="kc-inline-tape" aria-hidden="true"></span><div class="kc-inline-head"><button type="button" class="kc-inline-toggle" aria-expanded="${!view.folded}" aria-controls="${bodyId}"><img src="${asset(view.folded?'kikki-closed.webp':'kikki-open.webp')}" alt="끼끼"><span>착장정보</span><span class="kc-inline-chevron" aria-hidden="true">${view.folded?'⌄':'⌃'}</span></button><div class="kc-inline-tools"><button type="button" data-kc-action="read" ${busy?'disabled':''}>${reading?'판독 취소':'현재 옷 보기'}</button><button type="button" data-kc-action="open">의상실 열기</button></div></div><div class="kc-inline-body" id="${bodyId}" ${view.folded?'hidden':''}>${shown?`${retained?'<p class="kc-inline-empty">마지막 확인 착장 · 새 답변 판독 전</p>':''}<div class="kc-inline-people">${PEOPLE.map(personHtml).join('')}</div>${summary?`<footer>${escape(summary)}</footer>`:''}`:`<p class="kc-inline-empty" role="status">${pending?'착장을 확인하고 있어요.':'착장 확인 필요 · 현재 옷 보기로 확인할 수 있어요.'}</p>`}</div>`;
    if(shown){card.querySelector('.kc-inline-body').insertAdjacentHTML('beforeend',collectedHtml(shown,names));card.querySelector('.kc-collected').open=collectedOpen;}
    function update(patch){
     if(scope!==currentScope)return;

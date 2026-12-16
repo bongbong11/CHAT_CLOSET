@@ -55,10 +55,10 @@ async function read(chat=host.context().chat,force=false){
  runningRead={id,key,messageKey,promise,trace};return promise;
 }
 function readCurrent(){
- if(manualRead)return manualRead;
+ if(manualRead||runningRead){stopReader();manualRead=null;ui.refresh();return Promise.resolve(null);}
  if(!settings().enabled)throw Error('설정에서 사용함을 켜세요.');
  const v=current();if(!v)throw Error('취향을 먼저 분석하거나 브랜치를 연결하세요.');
- if(pending||runningRead||generating||analysisController)return Promise.resolve(null);
+ if(generating||analysisController)return Promise.resolve(null);
  v.b.suspended=false;
  manualRead=read(undefined,true).finally(()=>{manualRead=null;ui.refresh();});ui.refresh();return manualRead;
 }

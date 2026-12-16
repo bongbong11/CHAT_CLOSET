@@ -141,6 +141,84 @@
 .kc-top-log-bar .kc-log-copy-status{margin:0 0 0 auto;font-size:11px}
 .kc-nav-copy{font-size:11px!important;padding:4px 8px!important;margin-right:2px}
 .kc-sub-head{display:flex;align-items:center;gap:6px;min-width:0}
+/* 확정된 연필 흑연 수기 노트 UI (실리 테마 자동 연동) */
+.kc-note-paper{position:relative;background-color:var(--kc-paper)!important;color:var(--kc-ink);border:0!important;border-radius:18px 24px 20px 16px / 16px 19px 22px 18px!important;box-shadow:2px 3px 0 color-mix(in srgb,var(--kc-ink) 12%,transparent),0 14px 40px #0004!important;background-image:repeating-linear-gradient(transparent,transparent 25px,color-mix(in srgb,var(--kc-edge) 36%,transparent) 25px,color-mix(in srgb,var(--kc-edge) 36%,transparent) 26px),linear-gradient(90deg,transparent 32px,color-mix(in srgb,var(--kc-accent) 32%,transparent) 32px,color-mix(in srgb,var(--kc-accent) 32%,transparent) 33px,transparent 33px)!important}
+.kc-note-paper::before{content:'';position:absolute;inset:0;border-radius:inherit;border:1.8px solid color-mix(in srgb,var(--kc-ink) 55%,transparent);filter:url(#kc-graphite-line);pointer-events:none;z-index:1}
+.kc-paper-grain{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;opacity:.11;mix-blend-mode:multiply;pointer-events:none;z-index:0}
+.kc-dark-paper .kc-paper-grain{opacity:.09;mix-blend-mode:screen}
+.kc-note-paper>*:not(.kc-paper-grain):not(.kc-note-tape):not(.kc-paper){position:relative;z-index:2}
+#kikki-closet-dialog.kc-note-paper{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;aspect-ratio:auto!important;padding:0!important}
+#kikki-closet-dialog.kc-note-paper .kc-paper,.kc-note-tape{position:absolute;top:-9px;left:50%;right:auto;bottom:auto;inset:auto;width:74px;height:18px;transform:translateX(-50%) rotate(-1.8deg);background:color-mix(in srgb,var(--kc-accent) 26%,var(--kc-paper))!important;border:1px dashed color-mix(in srgb,var(--kc-ink) 35%,transparent);border-radius:2px;opacity:.9;filter:none!important;z-index:4;pointer-events:none}
+#kikki-closet-dialog.kc-note-paper .kc-shell{position:relative;inset:auto;padding:18px 22px 18px 42px;height:auto;max-height:none}
+#kikki-closet-dialog.kc-note-paper nav{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:10px;border-bottom:1.4px solid color-mix(in srgb,var(--kc-ink) 42%,transparent)}
+.kc-nav-tabs{display:flex;align-items:flex-end;gap:6px}
+#kikki-closet-dialog.kc-note-paper .kc-nav-tools{display:flex;align-items:center;gap:6px;padding-bottom:5px;margin-left:auto}
+.kc-dialog .icon,.kc-bubble .icon{display:inline-flex;align-items:center;justify-content:center;background:transparent!important;border:0!important;box-shadow:none!important;padding:4px;min-width:28px;min-height:28px;color:var(--kc-ink)}
+.kc-dialog .icon::before,.kc-bubble .icon::before{display:none!important}
+.kc-dialog .icon:hover,.kc-bubble .icon:hover{opacity:.72}
+/* 연필 수기 탭·버튼·배지·구분선 */
+.kc-note-paper .tag,.kc-note-paper button:not(.icon):not(.tag),.kc-look-card,.kc-look-head .kc-label,.kc-look-state,.kc-wardrobe-badge,.kc-wardrobe.kc-note-paper .kc-wardrobe-row{position:relative;border:0!important}
+.kc-note-paper .tag::before,.kc-note-paper button:not(.icon):not(.tag)::before,.kc-look-card::before,.kc-look-head .kc-label::before,.kc-look-state::before,.kc-wardrobe-badge::before,.kc-wardrobe.kc-note-paper .kc-wardrobe-row::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;filter:url(#kc-graphite-line)}
+.kc-note-paper .tag{border-radius:14px 19px 3px 2px / 18px 13px 2px 3px!important;background:color-mix(in srgb,var(--kc-paper) 55%,transparent)!important;white-space:nowrap;flex-shrink:0;transition:transform .12s ease,background .12s ease}
+.kc-note-paper .tag::before{border:1.5px solid color-mix(in srgb,var(--kc-ink) 54%,transparent);border-bottom:0}
+.kc-note-paper .tag.active{background:color-mix(in srgb,var(--kc-accent) 22%,var(--kc-paper))!important;transform:translateY(-1px) rotate(-.4deg);font-weight:600}
+.kc-note-paper .tag.active::before{border-color:color-mix(in srgb,var(--kc-ink) 76%,transparent)}
+.kc-note-paper button:not(.icon):not(.tag){border-radius:22px 9px 20px 11px / 10px 20px 9px 22px!important;background:color-mix(in srgb,var(--kc-paper) 82%,transparent)!important;box-shadow:1px 1.5px 0 color-mix(in srgb,var(--kc-ink) 12%,transparent);white-space:nowrap;transition:transform .1s ease}
+.kc-note-paper button:not(.icon):not(.tag)::before{border:1.5px solid color-mix(in srgb,var(--kc-ink) 56%,transparent)}
+.kc-note-paper button:not(.icon):not(.tag):hover:not(:disabled){transform:translateY(-1px) rotate(-.5deg)}
+.kc-note-paper button.primary{background:color-mix(in srgb,var(--kc-accent) 26%,var(--kc-paper))!important;font-weight:600}
+.kc-note-paper button.primary::before{border-color:color-mix(in srgb,var(--kc-ink) 76%,transparent)}
+.kc-sketch-divider{height:0;border:0;border-top:1.4px dashed color-mix(in srgb,var(--kc-ink) 42%,transparent);margin:6px 0 8px;filter:url(#kc-graphite-line)}
+.kc-mini-title{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.kc-mini-icon{width:18px;height:18px;object-fit:contain}
+.kc-quick-tools{display:inline-flex;align-items:center;gap:5px}
+/* 반투명 수기 룩북 카드 */
+.kc-outfits{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-left:0!important}
+.kc-person.kc-look-card{border-radius:255px 15px 225px 15px / 15px 225px 15px 255px;background:color-mix(in srgb,var(--kc-paper) 74%,transparent);backdrop-filter:blur(2px);box-shadow:1.5px 2px 0 color-mix(in srgb,var(--kc-ink) 10%,transparent);padding:11px 13px;color:var(--kc-ink)}
+.kc-person.kc-look-card.kc-look-alt{border-radius:18px 240px 16px 220px / 225px 14px 235px 16px}
+.kc-person.kc-look-card::before{border:1.6px solid color-mix(in srgb,var(--kc-ink) 58%,transparent)}
+.kc-person.kc-look-card+.kc-person.kc-look-card{padding-left:13px}
+.kc-look-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kc-look-head .kc-label{margin:0;transform:none;padding:2px 8px;border-radius:18px 12px 20px 11px / 11px 19px 10px 18px;font-weight:600;background:color-mix(in srgb,var(--kc-accent) 18%,var(--kc-paper));color:var(--kc-ink);min-width:0;overflow-wrap:anywhere}
+.kc-look-head .kc-label::before{border:1.3px solid color-mix(in srgb,var(--kc-ink) 46%,transparent)}
+.kc-look-count{font-size:10.5px;opacity:.72;white-space:nowrap;flex-shrink:0}
+.kc-look-list{display:grid;gap:7px}
+.kc-look-row{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;line-height:1.38}
+.kc-swatch{width:10px;height:10px;border-radius:999px;flex:0 0 auto;margin-top:3px;border:1px solid color-mix(in srgb,var(--kc-ink) 38%,transparent);box-shadow:inset 0 1px 1px #fff4}
+.kc-look-body{min-width:0;flex:1}
+.kc-look-body .kc-worn-item{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.kc-look-name{font-weight:500;overflow-wrap:anywhere}
+.kc-look-state,.kc-wardrobe-badge{font-size:9.5px;padding:1px 6px;border-radius:18px 12px 20px 11px / 11px 19px 10px 18px;background:color-mix(in srgb,var(--kc-accent) 18%,var(--kc-paper));color:var(--kc-ink);white-space:nowrap;flex-shrink:0}
+.kc-look-state::before,.kc-wardrobe-badge::before{border:1.2px solid color-mix(in srgb,var(--kc-ink) 44%,transparent)}
+.kc-look-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:1px;font-size:10px;opacity:.74}
+.kc-look-meta .kc-worn-brand{font-size:10px;margin:0}
+.kc-look-meta .kc-worn-brand::before{content:'· ';opacity:.7}
+/* 옷장 팝업: 노트 배경 + 연필 체크박스 + 글자 안 잘리는 1열 수기 리스트 */
+.kc-wardrobe.kc-note-paper{padding:18px 20px 18px 40px;overflow:visible}
+.kc-wardrobe.kc-note-paper .kc-wardrobe-shelf{display:grid;gap:6px;padding:2px 2px 4px}
+.kc-wardrobe.kc-note-paper .kc-wardrobe-row{border-radius:16px 10px 18px 9px / 9px 17px 8px 16px;background:color-mix(in srgb,var(--kc-paper) 78%,transparent);backdrop-filter:blur(2px);padding:7px 11px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:background .12s,transform .1s}
+.kc-wardrobe.kc-note-paper .kc-wardrobe-row::before{border:1.4px solid color-mix(in srgb,var(--kc-ink) 44%,transparent)}
+.kc-wardrobe.kc-note-paper .kc-wardrobe-row:hover{transform:translateX(1px)}
+.kc-wardrobe.kc-note-paper .kc-wardrobe-row.is-worn{background:color-mix(in srgb,var(--kc-accent) 15%,var(--kc-paper));box-shadow:1.5px 1.5px 0 color-mix(in srgb,var(--kc-accent) 22%,transparent)}
+.kc-wardrobe.kc-note-paper .kc-wardrobe-row.is-worn::before{border:1.7px solid color-mix(in srgb,var(--kc-accent) 85%,var(--kc-ink))}
+.kc-wardrobe.kc-note-paper .kc-wardrobe-row .kc-swatch{margin-top:0;width:11px;height:11px}
+.kc-wardrobe.kc-note-paper .kc-wardrobe-name{flex:1;min-width:0;display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;overflow-wrap:anywhere;word-break:keep-all}
+.kc-wardrobe.kc-note-paper .kc-wardrobe-brand{flex-shrink:0;text-align:right}
+.kc-sr-check{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.kc-sketch-check{width:18px;height:18px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:var(--kc-ink)}
+.kc-nude-check{cursor:pointer}
+/* PC 가로모드: 플로팅 말풍선 좌우 2열 + 와이드 옷장 */
+@media(min-width:601px){
+ .kc-bubble{width:min(560px,calc(100vw - 90px));padding:14px 16px 14px 38px}
+ .kc-bubble .kc-mini-content{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .kc-bubble .kc-mini-content>.kc-scene,.kc-bubble .kc-mini-content>.kc-muted,.kc-bubble .kc-mini-content>.kc-collected{grid-column:1/-1}
+ .kc-wardrobe{width:min(720px,calc(100vw - 24px))}
+}
+@media(max-width:600px){
+ #kikki-closet-dialog.kc-note-paper .kc-shell{padding:14px 12px 14px 28px}
+ .kc-wardrobe.kc-note-paper{padding:14px 12px 14px 26px}
+ .kc-outfits{grid-template-columns:1fr;gap:8px}
+}
 @media(max-width:600px){.kc-log-row{padding:6px}.kc-log-row summary{font-size:11px}.kc-log-row pre{font-size:10px}.kc-log-event b{font-size:11px}.kc-log-tools .kc-actions{gap:4px}}
 
 .kc-collected{margin-top:9px;padding-top:7px;border-top:1px solid var(--SmartThemeBorderColor,#8886);font-size:11px}.kc-collected summary{cursor:pointer;font-size:12px}.kc-collected-note{font-size:10px;opacity:.7;margin:6px 0}.kc-collected-people{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.kc-collected section{min-width:0}.kc-collected strong{display:block;padding:5px 0}.kc-collected dl{margin:0}.kc-collected dl>div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:5px;padding:3px 0}.kc-collected dt{opacity:.75}.kc-collected dd{margin:0;overflow-wrap:anywhere;white-space:normal}.kc-inline-card .kc-collected{border-color:var(--ki-line)}
